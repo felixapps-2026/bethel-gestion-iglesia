@@ -1,22 +1,52 @@
-BETHEL — GESTIÓN DE IGLESIA 1.3
+BETHEL · GESTIÓN DE IGLESIA 2.0
 Iglesia Evangélica Centroamericana Bethel
-San Miguel Acatán, Huehuetenango · Felix Apps
+San Miguel Acatán, Huehuetenango
+Felix Apps
 
-1. Descomprime el ZIP y abre index.html con Chrome o Edge para utilizarlo en la computadora.
-2. Para instalar en computadora o celular y utilizarlo como PWA, aloja los archivos con HTTPS (por ejemplo, GitHub Pages). Sube el contenido descomprimido a la raíz de un repositorio exclusivo para Bethel. En Settings > Pages selecciona Deploy from a branch, main y /(root). Abre la dirección que GitHub muestra. Usa las opciones de instalación del navegador.
-3. En Configuración introduce el nombre del pastor, el tesorero y utiliza el logotipo Bethel incluido de forma predeterminada. Puedes personalizarlo si lo deseas.
-4. En Registro pastoral guarda visitas domiciliarias, predicaciones, bautismos, bodas, cumpleaños, funerales y otras actividades. Puedes agregar tipos personalizados en Configuración. Los informes cuentan registros; el campo Personas indica la cantidad informada, no personas únicas.
-5. En Diezmos y ofrendas, elige Emitir recibo de diezmo, Emitir recibo de ofrenda o Emitir recibo de otro aporte. Cada tipo tiene un monto y su propia serie: BET-D-000001, BET-O-000001 o BET-A-000001. Introduce fecha, nombre, monto en quetzales, forma de pago y quien recibe. El número se asigna definitivamente al emitir. Puedes imprimir dos ejemplares (original para el aportante y copia para la iglesia) o guardar como PDF usando el diálogo de impresión del navegador.
-6. Los recibos emitidos no se editan: si hay un error, anúlalos indicando el motivo y emite uno nuevo. Un recibo anulado conserva su número y no cuenta en el total.
-7. El modelo en blanco de cada tipo está disponible en su tarjeta. Los dos PDF incluidos también se pueden imprimir y completar a mano. No es una factura tributaria: es un comprobante interno de aportes.
-8. Usa Configuración > Descargar respaldo periódicamente. El archivo JSON contiene actividades, recibos y datos de configuración. Guárdalo en una carpeta privada; no lo subas a GitHub ni lo compartas con personas no autorizadas. Para cambiar de dispositivo usa Restaurar respaldo. La aplicación solicita confirmación antes de reemplazar los datos actuales.
-9. La información se almacena localmente en el navegador, NO se envía a una nube. No incluye cuentas de usuarios ni sincronización entre equipos. El archivo fuente no incluye datos reales. La aplicación funciona offline tras cargarla por primera vez mediante HTTPS. Si el navegador no admite almacenamiento al abrir un archivo local, utiliza una instalación web y no guardes datos hasta comprobar que se conservan.
-10. No borres los datos de navegación de Bethel, ni cambies de dominio sin exportar el respaldo. El almacenamiento local no es una copia permanente: el navegador puede eliminarlo. No uses modo incógnito para el registro habitual.
+ACCESO
+El sitio usa Firebase Authentication y Cloud Firestore.
+Cada usuario necesita un correo autorizado, su contraseña propia y verificar el correo.
+Primero el administrador crea su cuenta con el correo previamente autorizado.
+Después puede autorizar los demás correos desde Usuarios y permisos.
+No se comparten contraseñas. El presidente consulta sin modificar; los pastores
+registran sus actividades y consultan su propio informe; tesorería trabaja en las
+cajas y recibos; secretaría trabaja en correspondencia. El administrador accede a todo.
 
-11. Actualización desde 1.0 o 1.1: descarga un respaldo antes de sustituir los archivos. Conserva la misma ubicación web o carpeta si quieres mantener los datos del navegador. La nueva versión conserva los recibos anteriores intactos, y comienza la numeración por tipo para nuevas emisiones. No vuelvas a la versión 1.0 después de emitir nuevos recibos separados.
+DATOS DE LA VERSIÓN ANTERIOR
+Los registros anteriores siguen en el almacenamiento local del dispositivo.
+Desde Configuración, el administrador puede descargar la copia local anterior.
+Si la nube no tiene registros, puede importar esa copia previa a la nube privada
+con confirmación explícita. No se sube el padrón automáticamente.
+Para respaldos de otro dispositivo, descarga el JSON en aquel dispositivo y restaura
+desde Configuración. Haz respaldos antes de reemplazar datos. Guárdalos en privado.
 
-12. La versión 1.2 incluye el logotipo Bethel corregido, sin el remate azul, en el menú, icono y recibos. Los logos personalizados anteriores se conservan; puedes usar Restaurar logo Bethel en Configuración.
+INFORMES PASTORALES
+Cada actividad contiene fecha real, período de informe (año y mes), pastor,
+tipo de actividad, lugar, personas y notas. El informe se agrupa por período,
+aunque la actividad ocurra algunos días del siguiente mes.
+Filtra por pastor y período; exporta a Word, Excel o imprime y guarda como PDF.
+Registros previos sin identidad pastoral se marcan como sin asignar.
 
-13. Visitas anuales (1.3): entra a Visitas anuales > Importar padrón y selecciona el archivo privado Padron_Privado_Bethel_2026.json entregado por separado. El padrón contiene 412 registros de personas/familias en 34 lugares; no está incluido en el ZIP para evitar exponer datos de miembros si publicas el código. Las categorías se pueden corregir desde Editar lugar / categoría. No subas el JSON privado al repositorio ni a un sitio público.
-14. Selecciona el año de trabajo, busca al hermano o expande su lugar y pulsa Registrar visita. La visita queda vinculada al registro pastoral y cuenta como visitado en ese año. Los años nuevos comienzan pendientes; no se borran las visitas anteriores. Puedes editar el padrón, agregar lugares y hermanos, y poner como inactivos los registros sin eliminarlos. La copia de seguridad general incluye el padrón. Importar otra vez el mismo archivo conserva los registros y no los duplica.
-15. Los lugares sin categoría comprobada aparecen bajo Por confirmar. La clasificación se apoya en PDM-OT y ALMG, y los nombres se conservan como en los listados. Los nombres repetidos se mantienen como registros independientes. El padrón no presume visitas realizadas a partir de las marcas manuscritas.
+TESORERÍA
+Dos cajas independientes, diezmos y ofrendas. Recibos vigentes alimentan la caja
+de su concepto; los anulados quedan en el historial y no cuentan en los saldos.
+Registra egresos, ingresos adicionales, saldo inicial, cierre y saldo contado.
+El saldo se arrastra al mes siguiente; los meses cerrados no se editan desde la interfaz.
+Otros aportes tienen sus propios recibos y no se incluyen en las dos cajas.
+Recibos internos, no comprobantes tributarios. Puedes imprimir original y copia.
+
+SECRETARÍA CORRESPONSAL
+Cartas entrantes y salientes, borradores, archivo e historial, con numeración.
+Plantilla editable de invitación pastoral/obrero con fechas sugeridas de dos años.
+Otras plantillas para invitaciones, comunicaciones y solicitudes.
+Exportar Word editable (texto), o imprimir/guardar PDF con el membrete.
+
+LÍMITES Y RESPALDOS
+Firebase Spark, región nam5 (Estados Unidos). Sin facturación activada.
+La app requiere conexión para entrar y guardar datos compartidos.
+Cada módulo admite hasta unos 760 KB de datos; ante el aviso de límite,
+exporta respaldo y solicita ampliación de almacenamiento antes de seguir.
+Las reglas están en firebase/firestore.rules. No cambiar a modo de prueba.
+No incluir el padrón ni respaldos, contraseñas ni claves de servicio en GitHub.
+El proyecto debe mantener restringidos los permisos de su consola Firebase.
+Realiza respaldos privados periódicos desde el administrador.

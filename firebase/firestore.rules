@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verified() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email is string; }
+    function profilePath() { return /databases/$(database)/documents/bethelUsers/$(request.auth.token.email.lower()); }
+    function permitted() { return verified() && exists(profilePath()) && get(profilePath()).data.active == true; }
+    function role() { return get(profilePath()).data.role; }
+    function admin() { return permitted() && role() == 'admin'; }
+    function president() { return permitted() && role() == 'president'; }
+    function pastor() { return permitted() && role() == 'pastor'; }
+    function ownsPastor(m) { return pastor() && m == 'pastoral_' + get(profilePath()).data.pastorId; }
+    function validModule(m) { return m in ['config','roster','finance','secretary','pastoral_felipe','pastoral_wilfredo','pastoral_unassigned']; }
+    function canRead(m) {
+      return permitted() && validModule(m) && (admin() || president() || m == 'config' ||
+        (pastor() && (m == 'roster' || ownsPastor(m))) ||
+        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m == 'secretary'));
+    }
+    function canWrite(m) {
+      return permitted() && validModule(m) && (admin() || ownsPastor(m) ||
+        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m == 'secretary'));
+    }
+    function validPayload(m) {
+      let p = request.resource.data.payload;
+      return request.resource.data.keys().hasOnly(['rev','payload','updatedBy','updatedAt']) &&
+        request.resource.data.rev is int && request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.updatedAt == request.time && p is map &&
+        ((m == 'config' && p.keys().hasOnly(['settings']) && p.settings is map) ||
+         (m == 'roster' && p.keys().hasOnly(['members','places']) && p.members is list && p.places is list) ||
+         (m == 'finance' && p.keys().hasOnly(['receipts','cashEntries','cashCloses','logoAssets','nextNumber']) && p.receipts is list && p.cashEntries is list && p.cashCloses is list && p.logoAssets is map && p.nextNumber is int) ||
+         (m == 'secretary' && p.keys().hasOnly(['letters']) && p.letters is list) ||
+         (m in ['pastoral_felipe','pastoral_wilfredo','pastoral_unassigned'] && p.keys().hasOnly(['activities']) && p.activities is list));
+    }
+    match /bethelData/{module} {
+      allow get: if canRead(module);
+      allow list: if false;
+      allow create: if canWrite(module) && validPayload(module) && request.resource.data.rev == 1;
+      allow update: if canWrite(module) && validPayload(module) && request.resource.data.rev == resource.data.rev + 1;
+      allow delete: if false;
+    }
+    function validProfile(p) {
+      return p.keys().hasOnly(['name','role','pastorId','active']) && p.name is string && p.name.size() > 0 && p.name.size() <= 150 &&
+        p.active is bool && p.role in ['pastor','president','treasurer','secretary'] &&
+        ((p.role == 'pastor' && p.pastorId in ['felipe','wilfredo']) || (p.role != 'pastor' && p.pastorId == ''));
+    }
+    match /bethelUsers/{email} {
+      allow get: if verified() && (email == request.auth.token.email.lower() || admin());
+      allow list: if admin();
+      allow create: if admin() && validProfile(request.resource.data);
+      allow update: if admin() && resource.data.role != 'admin' && validProfile(request.resource.data);
+      allow delete: if false;
+    }
+    match /bethelAudit/{entry} {
+      allow read: if admin() || president();
+      allow create: if permitted() && request.resource.data.keys().hasOnly(['actor','actorName','modules','at']) &&
+        request.resource.data.actor == request.auth.uid && request.resource.data.actorName == get(profilePath()).data.name &&
+        request.resource.data.modules is list && request.resource.data.modules.size() > 0 && request.resource.data.modules.size() <= 7 &&
+        request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

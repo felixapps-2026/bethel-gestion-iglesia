@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="loginPanel" class="auth-page hidden"></div>
 <div id="app" class="app-shell">
 <aside class="sidebar" id="sidebar">
   <div class="brand"><div class="brand-logo"><img src="logo-bethel.png" alt="Logo de Iglesia Bethel"></div><div><strong>BETHEL</strong><small>Gestión de Iglesia</small></div></div>
@@ -15,14 +16,18 @@
     <button class="nav-link active" data-view="dashboard"><span class="nav-icon">⌂</span> Inicio</button>
     <button class="nav-link" data-view="activities"><span class="nav-icon">▤</span> Registro pastoral</button>
     <button class="nav-link" data-view="members"><span class="nav-icon">♧</span> Visitas anuales</button>
-    <button class="nav-link" data-view="receipts"><span class="nav-icon">▧</span> Diezmos y ofrendas</button>
-    <button class="nav-link" data-view="reports"><span class="nav-icon">▥</span> Informes</button>
+    <button class="nav-link" data-view="pastoral"><span class="nav-icon">▥</span> Informes pastorales</button>
+    <button class="nav-link" data-view="cash"><span class="nav-icon">Q</span> Cajas de tesorería</button>
+    <button class="nav-link" data-view="receipts"><span class="nav-icon">▧</span> Recibos</button>
+    <button class="nav-link" data-view="letters"><span class="nav-icon">✉</span> Secretaría corresponsal</button>
+    <button class="nav-link" data-view="reports"><span class="nav-icon">▥</span> Informes generales</button>
+    <button class="nav-link hidden" data-view="users"><span class="nav-icon">♧</span> Usuarios y permisos</button>
     <button class="nav-link" data-view="settings"><span class="nav-icon">⚙</span> Configuración</button>
   </nav>
-  <div class="side-bottom"><div class="privacy-dot"></div><div>Datos en este dispositivo<small>Versión 1.3 · Felix Apps</small></div></div>
+  <div class="side-bottom"><div class="privacy-dot"></div><div><span id="modeLabel">Datos en este dispositivo</span><small>Versión 2.0 · Felix Apps</small></div></div>
 </aside>
 <main class="main" id="main">
-  <header class="topbar"><button id="menuBtn" class="icon-btn menu-btn" aria-label="Abrir menú">☰</button><div class="breadcrumb"><span>Bethel</span><span class="slash">/</span><strong id="crumb">Inicio</strong></div><div class="top-date" id="todayLabel"></div><button id="installBtn" class="secondary hidden">Instalar</button></header>
+  <header class="topbar"><button id="menuBtn" class="icon-btn menu-btn" aria-label="Abrir menú">☰</button><div class="breadcrumb"><span>Bethel</span><span class="slash">/</span><strong id="crumb">Inicio</strong></div><div class="top-date" id="todayLabel"></div><span class="session-info" id="sessionInfo"></span><button id="logoutBtn" class="secondary hidden">Salir</button><button id="installBtn" class="secondary hidden">Instalar</button></header>
   <div class="content" id="content"></div>
 </main>
 </div>
@@ -30,5 +35,6 @@
 <dialog id="editor" aria-labelledby="dialogTitle"><div class="dialog-head"><div><h2 id="dialogTitle"></h2><p id="dialogSubtitle"></p></div><button class="icon-btn" id="closeEditor" aria-label="Cerrar">×</button></div><form id="editorForm" autocomplete="off"><div id="editorFields"></div><p class="error" id="formError" role="alert"></p><div class="dialog-actions"><button type="button" id="cancelEditor" class="secondary">Cancelar</button><button type="submit" class="primary" id="saveEditor">Guardar</button></div></form></dialog>
 <dialog id="previewDialog" class="preview-dialog" aria-labelledby="previewTitle"><div class="dialog-head"><div><h2 id="previewTitle">Vista previa</h2><p>Revisa el documento antes de imprimirlo.</p></div><button class="icon-btn" id="closePreview" aria-label="Cerrar">×</button></div><div id="previewContent" class="preview-body"></div><div class="dialog-actions"><button class="secondary" id="previewBack">Cerrar</button><button class="primary" id="printButton">Imprimir / Guardar PDF</button></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div><div id="printArea" aria-hidden="true"></div>
+<script src="firebase-config.js" defer></script>
 <script src="app.js" defer></script>
 </body></html>

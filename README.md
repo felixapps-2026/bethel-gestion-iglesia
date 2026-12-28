@@ -1,7 +1,52 @@
-# Bethel · Gestión de Iglesia 1.3
+BETHEL · GESTIÓN DE IGLESIA 2.0
+Iglesia Evangélica Centroamericana Bethel
+San Miguel Acatán, Huehuetenango
+Felix Apps
 
-Iglesia Evangélica Centroamericana Bethel, San Miguel Acatán, Huehuetenango.
+ACCESO
+El sitio usa Firebase Authentication y Cloud Firestore.
+Cada usuario necesita un correo autorizado, su contraseña propia y verificar el correo.
+Primero el administrador crea su cuenta con el correo previamente autorizado.
+Después puede autorizar los demás correos desde Usuarios y permisos.
+No se comparten contraseñas. El presidente consulta sin modificar; los pastores
+registran sus actividades y consultan su propio informe; tesorería trabaja en las
+cajas y recibos; secretaría trabaja en correspondencia. El administrador accede a todo.
 
-Aplicación web instalable. El padrón de miembros y los registros se guardan localmente en el navegador, no en este repositorio. No publiques archivos de padrón, respaldos ni exportaciones.
+DATOS DE LA VERSIÓN ANTERIOR
+Los registros anteriores siguen en el almacenamiento local del dispositivo.
+Desde Configuración, el administrador puede descargar la copia local anterior.
+Si la nube no tiene registros, puede importar esa copia previa a la nube privada
+con confirmación explícita. No se sube el padrón automáticamente.
+Para respaldos de otro dispositivo, descarga el JSON en aquel dispositivo y restaura
+desde Configuración. Haz respaldos antes de reemplazar datos. Guárdalos en privado.
 
-Consulta LEEME.txt para las instrucciones de uso.
+INFORMES PASTORALES
+Cada actividad contiene fecha real, período de informe (año y mes), pastor,
+tipo de actividad, lugar, personas y notas. El informe se agrupa por período,
+aunque la actividad ocurra algunos días del siguiente mes.
+Filtra por pastor y período; exporta a Word, Excel o imprime y guarda como PDF.
+Registros previos sin identidad pastoral se marcan como sin asignar.
+
+TESORERÍA
+Dos cajas independientes, diezmos y ofrendas. Recibos vigentes alimentan la caja
+de su concepto; los anulados quedan en el historial y no cuentan en los saldos.
+Registra egresos, ingresos adicionales, saldo inicial, cierre y saldo contado.
+El saldo se arrastra al mes siguiente; los meses cerrados no se editan desde la interfaz.
+Otros aportes tienen sus propios recibos y no se incluyen en las dos cajas.
+Recibos internos, no comprobantes tributarios. Puedes imprimir original y copia.
+
+SECRETARÍA CORRESPONSAL
+Cartas entrantes y salientes, borradores, archivo e historial, con numeración.
+Plantilla editable de invitación pastoral/obrero con fechas sugeridas de dos años.
+Otras plantillas para invitaciones, comunicaciones y solicitudes.
+Exportar Word editable (texto), o imprimir/guardar PDF con el membrete.
+
+LÍMITES Y RESPALDOS
+Firebase Spark, región nam5 (Estados Unidos). Sin facturación activada.
+La app requiere conexión para entrar y guardar datos compartidos.
+Cada módulo admite hasta unos 760 KB de datos; ante el aviso de límite,
+exporta respaldo y solicita ampliación de almacenamiento antes de seguir.
+Las reglas están en firebase/firestore.rules. No cambiar a modo de prueba.
+No incluir el padrón ni respaldos, contraseñas ni claves de servicio en GitHub.
+El proyecto debe mantener restringidos los permisos de su consola Firebase.
+Realiza respaldos privados periódicos desde el administrador.
