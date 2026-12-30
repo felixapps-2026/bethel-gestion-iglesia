@@ -1,4 +1,4 @@
-BETHEL · GESTIÓN DE IGLESIA 2.1
+BETHEL · GESTIÓN DE IGLESIA 2.2
 Iglesia Evangélica Centroamericana Bethel
 San Miguel Acatán, Huehuetenango
 Felix Apps
@@ -8,7 +8,7 @@ El sitio usa Firebase Authentication y Cloud Firestore.
 Cada usuario necesita un correo autorizado, su contraseña propia y verificar el correo.
 Primero el administrador crea su cuenta con el correo previamente autorizado.
 Después puede autorizar los demás correos desde Usuarios y permisos.
-No se comparten contraseñas. El presidente consulta los informes de ambos pastores y padrón sin modificar; los pastores
+No se comparten contraseñas. El presidente tiene un panel informativo; solo el administrador consulta el conjunto de informes pastorales; los pastores
 registran sus actividades y consultan su propio informe; tesorería trabaja en las
 cajas y recibos; secretaría trabaja en correspondencia. El administrador accede a todo.
 
@@ -26,6 +26,7 @@ tipo de actividad, lugar, personas y notas. El informe se agrupa por período,
 aunque la actividad ocurra algunos días del siguiente mes.
 Filtra por pastor y período; exporta a Word, Excel o imprime y guarda como PDF.
 Registros previos sin identidad pastoral se marcan como sin asignar.
+El padrón privado está disponible en todos los dispositivos con cuenta pastoral autorizada. Al registrar una visita, busca por nombre o apellido y elige un hermano para vincular su lugar. Las predicaciones permiten elegir Iglesia Bethel u otra congregación y se cuentan por lugar en los informes.
 
 TESORERÍA
 Dos cajas independientes, diezmos y ofrendas. Recibos vigentes alimentan la caja

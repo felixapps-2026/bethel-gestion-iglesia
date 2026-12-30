@@ -14,7 +14,7 @@ service cloud.firestore {
     function ownsPastor(m) { return pastor() && m == 'pastoral_' + get(profilePath()).data.pastorId; }
     function validModule(m) { return m in ['config','roster','finance','secretary','pastoral_felipe','pastoral_wilfredo','pastoral_unassigned']; }
     function canRead(m) {
-      return permitted() && validModule(m) && (admin() || m == 'config' || (president() && m in ['roster','pastoral_felipe','pastoral_wilfredo','pastoral_unassigned']) ||
+      return permitted() && validModule(m) && (admin() || m == 'config' ||
         (pastor() && (m == 'roster' || ownsPastor(m))) ||
         (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m == 'secretary'));
     }
