@@ -61,3 +61,7 @@ Desde Configuración o Usuarios, agrega hasta 100 identidades de pastores y obre
 El apartado Estadística queda reservado para el cargo Estadística. El administrador y presidente también pueden consultarlo.
 Los usuarios por cargo se autorizan desde Usuarios y permisos. El nombre completo es editable y no modifica la identidad pastoral asociada.
 Los datos guardados en Firebase permanecen al reinstalar o cambiar de dispositivo. Inicia sesión con la misma cuenta autorizada.
+
+
+## Versión 2.5 — modelos de informes mensuales
+En Informes pastorales, elige Estadísticas ministeriales, Informe de visitas o Actividades del mes. Cada documento utiliza un siervo y un mes informado. Elige carta/A4, vertical/horizontal, márgenes normal 2.54 cm, estrecho 1.27 cm, ancho 3.18 cm o personalizado; personaliza el tamaño, columnas, bordes, ancho y filas de los cuadros. Descarga Word con tablas editables o usa Exportar PDF y selecciona Guardar como PDF en la ventana de impresión. Los Word y PDF se generan en el dispositivo, sin enviar registros a otros servicios. Las visitas sin clasificación tienen un cuadro separado: edítalas en el Registro pastoral para especificar Bethel/congregaciones y miembros/enfermos. Configuración permite completar las categorías faltantes del modelo sin borrar las existentes. Los registros y permisos de Firebase se conservan.
