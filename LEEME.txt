@@ -1,4 +1,4 @@
-BETHEL · GESTIÓN DE IGLESIA 2.2
+BETHEL · ADMINISTRACIÓN DE LA IGLESIA 2.3
 Iglesia Evangélica Centroamericana Bethel
 San Miguel Acatán, Huehuetenango
 Felix Apps
@@ -52,3 +52,8 @@ La única cuenta de administrador es la marcada primary: true en Firebase; no se
 No incluir el padrón ni respaldos, contraseñas ni claves de servicio en GitHub.
 El proyecto debe mantener restringidos los permisos de su consola Firebase.
 Realiza respaldos privados periódicos desde el administrador.
+
+CONFIGURACIÓN DEL MINISTERIO
+Las categorías se guardan en nube y pueden retirarse sin borrar las actividades históricas.
+Santa Cena se muestra como Cena del Señor, incluidos los registros previos.
+Desde Configuración o Usuarios, agrega hasta 100 identidades de pastores y obreros, luego autoriza su correo individual. Cada identidad cuenta con un módulo privado propio; solo el administrador consulta todos.
