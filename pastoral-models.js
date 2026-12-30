@@ -20,7 +20,7 @@ const MODEL_TYPES=[
  ['Discipulado',['discipulado','discipulados']]
 ];
 const MODEL_NAMES={ministerial:'Informe pastoral mensual',visitas:'Informe de visitas',actividades:'Actividades del mes'};
-const MINISTERIAL_LOGO='ministerial-logo.png?v=2.7.0';
+const MINISTERIAL_LOGO='ministerial-logo.png?v=2.8.0';
 function complementaryActivity(a){
  return modelCategory(a)===-1&&(!visitType(a)||visitClassification(a).visitKind==='other');
 }
@@ -63,7 +63,7 @@ const modelDefaults=k=>({
  font:k==='ministerial'?11:11,tableWidth:100,align:'center',padding:k==='ministerial'?1:.7,border:0.75,shade:'white',blank:0,activityMode:'other',listSpacing:22,
  cols:k==='visitas'?[8,40,29,12,11]:[8,72,20]
 });
-let modelState=null,modelPrintTitle=null;
+let modelState=null,modelPrintTitle=null,modelDraft=null,modelCurrent=null,modelSelection=null;
 const modelKey=k=>'bethel-report-options-2.5-'+k;
 function loadModelConfig(k){const base=modelDefaults(k);try{const x=JSON.parse(localStorage.getItem(modelKey(k)));return sanitizeModelConfig(k,{...base,...x})}catch{return base}}
 function sanitizeModelConfig(k,x){
@@ -142,19 +142,24 @@ function ministerialHeaderMarkup(b,editable=false){
  const box=on=>'<span class="model-role-box" aria-label="'+(on?'Marcado':'Sin marcar')+'">'+(on?'X':'')+'</span>';
  return '<section class="model-ministerial-head"><div class="model-ministerial-first"><img src="'+MINISTERIAL_LOGO+'" alt="Logo Bethel"><strong>'+esc(b.line1)+'</strong></div><p class="model-ministerial-location">'+esc(b.line2)+'</p><p class="model-ministerial-title">'+esc(b.title)+'</p><p class="model-ministerial-meta">CORRESPONDIENTE AL MES DE <span class="model-underlined model-month">'+esc(b.month)+'</span> AÑO '+esc(b.year)+'</p><p class="model-ministerial-meta">NOMBRE: '+(editable?'<input id="modelInlineName" class="model-inline-name" type="text" maxlength="150" aria-label="Nombre completo editable en el informe" value="'+esc(b.name)+'">':'<span class="model-underlined model-name">'+esc(b.name)+'</span>')+'</p><p class="model-ministerial-role">PASTOR '+box(b.pastor)+' &nbsp; OBRERO '+box(b.obrero)+'</p></section>';
 }
+// Editable content lives in a report-only draft, never in the pastoral activity register.
+function modelEditAttrs(block,field,row=-1,col=-1){
+ return ' contenteditable="plaintext-only" spellcheck="true" tabindex="0" data-model-edit="'+field+'" data-block="'+block+'" data-row="'+row+'" data-col="'+col+'" title="Haz clic para editar"';
+}
+function modelTableTools(i){return '<div class="model-edit-tools"><button type="button" data-model-action="addRow" data-block="'+i+'">+ Agregar fila</button><button type="button" data-model-action="removeRow" data-block="'+i+'">Quitar fila seleccionada</button></div>'}
 function modelMarkup(model,cfg,editable=false){
  const cols=reportColWidths(cfg);
- return model.blocks.map(b=>{
+ return model.blocks.map((b,index)=>{const bi=b.editIndex??index;
   if(b.kind==='break')return '<div class="model-page-break" aria-hidden="true"></div>';
   if(b.kind==='ministerialHeader')return ministerialHeaderMarkup(b,editable);
-  if(b.kind==='p'){const classes=['model-p',b.heading?'model-heading':'',b.center?'model-center':'',b.bold?'model-bold':'',b.italic?'model-italic':'',b.signature?'model-signature':'',b.signatureGap?'model-signature-gap':'',b.activityHeading?'model-activity-heading':'',b.list?'model-list':''].filter(Boolean).join(' ');return '<p class="'+classes+'">'+esc(b.text).replace(/\n/g,'<br>')+'</p>'}
-  const row=(r,head=false,last=false)=>'<tr'+(last?' class="model-total"':'')+'>'+r.map((v,i)=>{const tag=head?'th':'td';return '<'+tag+' class="'+((b.numeric||[]).includes(i)?'model-num':'')+'">'+esc(v).replace(/\n/g,'<br>')+'</'+tag+'>'}).join('')+'</tr>';
-  return '<table class="model-table" style="width:'+cfg.tableWidth+'%;margin-left:'+(cfg.align==='left'?'0':'auto')+';margin-right:'+(cfg.align==='right'?'0':'auto')+'"><colgroup>'+cols.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead>'+row(b.headers,true)+'</thead><tbody>'+b.rows.map((r,i)=>row(r,false,b.total&&i===b.rows.length-1)).join('')+'</tbody></table>';
+  if(b.kind==='p'){const classes=['model-p',b.heading?'model-heading':'',b.center?'model-center':'',b.bold?'model-bold':'',b.italic?'model-italic':'',b.signature?'model-signature':'',b.signatureGap?'model-signature-gap':'',b.activityHeading?'model-activity-heading':'',b.list?'model-list':''].filter(Boolean).join(' ');const canEdit=editable&&!b.signature&&!b.italic;return '<p class="'+classes+'"'+(canEdit?modelEditAttrs(bi,'text'):'')+'>'+esc(b.text).replace(/\n/g,'<br>')+'</p>'}
+  const row=(r,head=false,last=false,ri=-1)=>'<tr'+(last?' class="model-total"':'')+'>'+r.map((v,i)=>{const tag=head?'th':'td',canEdit=editable&&!head&&!last&&(!b.total||i!==4);return '<'+tag+' class="'+((b.numeric||[]).includes(i)?'model-num':'')+'"'+(canEdit?modelEditAttrs(bi,'cell',ri,i):'')+'>'+esc(v).replace(/\n/g,'<br>')+'</'+tag+'>'}).join('')+'</tr>';
+  return (editable?modelTableTools(bi):'')+'<table class="model-table" style="width:'+cfg.tableWidth+'%;margin-left:'+(cfg.align==='left'?'0':'auto')+';margin-right:'+(cfg.align==='right'?'0':'auto')+'"><colgroup>'+cols.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead>'+row(b.headers,true)+'</thead><tbody>'+b.rows.map((r,i)=>row(r,false,b.total&&i===b.rows.length-1,i)).join('')+'</tbody></table>';
  }).join('')
 }
 function modelStyle(cfg){return '--model-font:'+cfg.font+'pt;--model-padding:'+cfg.padding+'mm;--model-border:'+cfg.border+'pt;--model-shade:#'+modelHeaderShade(cfg)+';--model-list-gap:'+cfg.listSpacing+'pt'}
 function modelPreviewHtml(model,cfg){
- const [w,h]=reportDimensions(cfg),parts=[[]];for(const b of model.blocks){if(b.kind==='break')parts.push([]);else parts[parts.length-1].push(b)}return parts.map(blocks=>'<article class="model-paper" style="width:'+w+'cm;min-height:'+h+'cm;padding:'+cfg.top+'cm '+cfg.right+'cm '+cfg.bottom+'cm '+cfg.left+'cm;'+modelStyle(cfg)+'">'+modelMarkup({...model,blocks},cfg,true)+'</article>').join('')
+ const [w,h]=reportDimensions(cfg),parts=[[]];for(const [i,b] of model.blocks.entries()){if(b.kind==='break')parts.push([]);else parts[parts.length-1].push({...b,editIndex:i})}return parts.map(blocks=>'<article class="model-paper" style="width:'+w+'cm;min-height:'+h+'cm;padding:'+cfg.top+'cm '+cfg.right+'cm '+cfg.bottom+'cm '+cfg.left+'cm;'+modelStyle(cfg)+'">'+(model.kind==='actividades'?'<div class="model-edit-tools"><button type="button" data-model-action="addActivity">+ Agregar actividad</button><button type="button" data-model-action="removeActivity">Quitar actividad seleccionada</button></div>':'')+modelMarkup({...model,blocks},cfg,true)+'</article>').join('')
 }
 function modelWord(model,cfg,logoBytes=null){
  const [w,h]=reportDimensions(cfg),tw=cm=>Math.round(cm*1440/2.54),avail=tw(w-cfg.left-cfg.right),width=Math.round(avail*cfg.tableWidth/100),cols=reportColWidths(cfg).map(p=>Math.floor(width*p/100));cols[cols.length-1]+=width-cols.reduce((a,b)=>a+b,0);
@@ -170,7 +175,7 @@ function modelWord(model,cfg,logoBytes=null){
   return pRuns(logo+run('  ')+run(b.line1,line),{keepNext:true,after:35})+
     pRuns(run(b.line2,line),{keepNext:true,after:200})+
     pRuns(run(b.title,{bold:true,italic:true}),{keepNext:true,after:200})+
-    pRuns(run('CORRESPONDIENTE AL MES DE ',bold)+run('   '+b.month+'   ',{underline:true})+run(' AÑO '+b.year,bold),{keepNext:true,after:180})+
+    pRuns(run('CORRESPONDIENTE AL MES DE ',bold)+run('     '+b.month+'     ',{underline:true})+run(' AÑO '+b.year,bold),{keepNext:true,after:180})+
     pRuns(run('NOMBRE: ',bold)+run('  '+b.name+'  ',{underline:true}),{keepNext:true,after:180})+
     pRuns(run('PASTOR ',bold)+run(b.pastor?'☒':'☐',{symbol:true})+run('  OBRERO ',bold)+run(b.obrero?'☒':'☐',{symbol:true}),{keepNext:true,after:90});
  };
@@ -208,6 +213,41 @@ function modelReadControls(){
  if(!form.checkValidity())throw Error('Revisa los valores de la configuración.');
  const cfg=sanitizeModelConfig(k,raw);return {k,pid,m,cfg,displayName:text(raw.modelName,150)}
 }
+function draftKey(o){return [o.k,o.pid,o.m].join('|')}
+function ensureModelDraft(){if(!modelCurrent||!modelState)return null;if(!modelDraft)modelDraft={key:draftKey(modelState),model:copy(modelCurrent),blank:modelState.cfg.blank};return modelDraft.model}
+function updateModelVisitTotals(model){
+ if(model.kind!=='visitas')return;
+ let sum=0;for(const b of model.blocks.filter(x=>x.kind==='table'&&x.total)){const total=b.rows.slice(0,-1).reduce((n,r)=>n+(Number.isSafeInteger(Number(r[3]))&&Number(r[3])>=0?Number(r[3]):0),0);b.rows.at(-1)[4]=total;sum+=total}
+ const final=model.blocks.find(b=>b.kind==='p'&&b.signature);if(final)final.text='Total de visitas realizadas durante el mes de '+monthlyLabel(model.month)+': '+sum;
+}
+function modelDraftFor(base,o){
+ if(modelDraft&&modelDraft.key!==draftKey(o)){modelDraft=null;modelSelection=null}
+ if(!modelDraft)return base;
+ const m=modelDraft.model,oldName=m.person.name;
+ m.person.name=base.person.name;
+ if(oldName!==m.person.name)for(const b of m.blocks){if(b.kind==='ministerialHeader')b.name=m.person.name;else if(b.kind==='p'&&b.text.startsWith('Nombre: '+oldName))b.text='Nombre: '+m.person.name+b.text.slice(('Nombre: '+oldName).length)}
+ if(m.kind==='visitas'&&modelDraft.blank!==o.cfg.blank){const delta=o.cfg.blank-modelDraft.blank;for(const b of m.blocks.filter(b=>b.kind==='table'&&b.total)){if(delta>0)for(let j=0;j<delta;j++)b.rows.splice(-1,0,['','','','','']);else for(let j=0;j<-delta;j++){const idx=b.rows.findLastIndex((r,i)=>i<b.rows.length-1&&r.slice(1).every(v=>String(v??'').trim()===''));if(idx>=0)b.rows.splice(idx,1)}}modelDraft.blank=o.cfg.blank}
+ updateModelVisitTotals(m);return m;
+}
+function modelReportEdit(e){
+ const el=e.target.closest('[data-model-edit]');if(!el||!modelState)return;
+ const model=ensureModelDraft();if(!model)return;
+ const bi=Number(el.dataset.block),ri=Number(el.dataset.row),ci=Number(el.dataset.col),b=model.blocks[bi];if(!b)return;modelSelection={bi,ri};
+ const value=String(el.innerText??el.textContent??'').slice(0,3000);
+ if(el.dataset.modelEdit==='text'&&b.kind==='p')b.text=value;
+ if(el.dataset.modelEdit==='cell'&&b.kind==='table'&&b.rows[ri]){b.rows[ri][ci]=value;if(model.kind==='visitas'&&ci===3){updateModelVisitTotals(model);const table=el.closest('table');const total=table?.querySelector('.model-total td:last-child');if(total)total.textContent=b.rows.at(-1)[4];const final=$('modelPaper').querySelector('.model-signature');if(final)final.textContent=model.blocks.find(x=>x.signature)?.text||''}}
+ $('modelContentStatus').textContent='Contenido editado · los cambios se aplican a Word y PDF.';
+}
+function modelReportAction(e){
+ const btn=e.target.closest('[data-model-action]');if(!btn||!modelState)return;
+ const action=btn.dataset.modelAction,bi=Number(btn.dataset.block),model=ensureModelDraft();if(!model)return;const b=model.blocks[bi];
+ if(action==='addRow'&&b?.kind==='table'){const count=b.rows.length-(b.total?1:0),row=Array(b.headers.length).fill('');row[0]=String(count+1)+'.';b.rows.splice(count,0,row)}
+ else if(action==='removeRow'&&b?.kind==='table'){const n=b.rows.length-(b.total?1:0);if(n<=0)return;const ri=modelSelection?.bi===bi?modelSelection.ri:-1;if(ri<0||ri>=n)return notify('Selecciona primero una celda de la fila a quitar.');if(!confirm('¿Quitar la fila seleccionada de este informe?'))return;b.rows.splice(ri,1)}
+ else if(action==='addActivity'&&model.kind==='actividades'){const rows=model.blocks.filter(x=>x.list);if(!rows.length)model.blocks=model.blocks.filter(x=>x.heading||x.text.startsWith('Nombre:'));model.blocks.push({kind:'p',text:(rows.length+1)+'.  Nueva actividad — 1 vez',list:true})}
+ else if(action==='removeActivity'&&model.kind==='actividades'){const selected=modelSelection?.bi;if(!model.blocks[selected]?.list)return notify('Selecciona primero la actividad a quitar.');if(!confirm('¿Quitar esta actividad del informe?'))return;model.blocks.splice(selected,1);let i=0;for(const line of model.blocks.filter(x=>x.list))line.text=(++i)+'.  '+line.text.replace(/^\d+\.\s*/, '');if(!model.blocks.some(x=>x.list))model.blocks.push({kind:'p',text:'No hay actividades complementarias registradas para este mes.'})}
+ else return;
+ modelSelection=null;modelRefresh()
+}
 function modelRefresh(){
  try{
   if(!modelState||!canRead('pastoral'))throw Error('No tienes permiso para el informe.');
@@ -215,19 +255,19 @@ function modelRefresh(){
   if(kind!==modelState.k){const cfg=loadModelConfig(kind);form.innerHTML=modelControls(kind,cfg,pid);form.elements.modelMonth.value=month;modelState.k=kind}if(form.elements.modelName.value!==displayName)form.elements.modelName.value=displayName;
   const preset=form.elements.preset.value;if(preset!=='custom'){const v={normal:2.54,narrow:1.27,wide:3.18}[preset];for(const n of ['top','right','bottom','left'])form.elements[n].value=v}
   for(const n of ['top','right','bottom','left'])form.elements[n].readOnly=preset!=='custom';
-  const o=modelReadControls(),model=modelBuild(o.k,o.pid,o.m,o.cfg,o.displayName);modelState={...o,count:model.count};$('modelPaper').innerHTML=modelPreviewHtml(model,o.cfg);
+  const o=modelReadControls(),base=modelBuild(o.k,o.pid,o.m,o.cfg,o.displayName),model=modelDraftFor(base,o);modelCurrent=model;modelState={...o,count:model.count};$('modelPaper').innerHTML=modelPreviewHtml(model,o.cfg);
   $('modelStatus').textContent=model.count+(model.kind==='actividades'?' actividades complementarias · ':' registros del mes · ')+model.person.name;
-  $('modelError').textContent='';$('modelWordBtn').disabled=false;$('modelPdfBtn').disabled=false;
+  $('modelContentStatus').textContent=modelDraft?'Contenido editado · los cambios se aplican a Word y PDF.':'Haz clic en el texto o en las celdas para editar el informe.';$('modelError').textContent='';$('modelWordBtn').disabled=false;$('modelPdfBtn').disabled=false;
   return {model,cfg:o.cfg};
  }catch(e){$('modelError').textContent=e.message||'No se pudo preparar el informe.';$('modelWordBtn').disabled=true;$('modelPdfBtn').disabled=true;return null}
 }
 function openModelReport(kind='ministerial'){
  if(!canRead('pastoral')||!MODEL_NAMES[kind])return;const pid=selectedModelPastor();if(!pid)return notify('Registra un pastor u obrero primero.');
- modelState={k:kind};$('modelOptions').innerHTML=modelControls(kind,loadModelConfig(kind),pid);$('modelDialog').showModal();modelRefresh()
+ modelDraft=null;modelCurrent=null;modelSelection=null;modelState={k:kind};$('modelOptions').innerHTML=modelControls(kind,loadModelConfig(kind),pid);$('modelDialog').showModal();modelRefresh()
 }
-function modelClose(){if($('modelDialog')?.open)$('modelDialog').close();modelState=null;if($('modelPaper'))$('modelPaper').innerHTML='';if($('modelOptions'))$('modelOptions').innerHTML=''}
+function modelClose(){if($('modelDialog')?.open)$('modelDialog').close();modelState=null;modelDraft=null;modelCurrent=null;modelSelection=null;if($('modelPaper'))$('modelPaper').innerHTML='';if($('modelOptions'))$('modelOptions').innerHTML=''}
 async function modelExport(type){
- const result=modelRefresh();if(!result)return;const {model,cfg}=result;rememberModelName(modelState.pid,modelState.displayName);try{localStorage.setItem(modelKey(model.kind),JSON.stringify(cfg))}catch{}
+ const result=modelRefresh();if(!result)return;const {model,cfg}=result;if(model.kind==='visitas'&&model.blocks.some(b=>b.kind==='table'&&b.rows.slice(0,-1).some(r=>String(r[3]??'').trim()!==''&&!/^\d+$/.test(String(r[3]).trim())))){ $('modelError').textContent='Introduce cantidades enteras de visitas en los cuadros.';return;}rememberModelName(modelState.pid,modelState.displayName);try{localStorage.setItem(modelKey(model.kind),JSON.stringify(cfg))}catch{}
  try{
   if(type==='word'){
    let logoBytes=null;
@@ -239,6 +279,10 @@ async function modelExport(type){
 function bindModelDialog(){
  $('modelOptions').addEventListener('input',e=>{if(e.target.name==='modelName')rememberModelName($('modelOptions').elements.modelPastor.value,e.target.value);modelRefresh()});
  $('modelOptions').addEventListener('change',modelRefresh);
+ $('modelPaper').addEventListener('focusin',e=>{const el=e.target.closest('[data-model-edit]');if(el)modelSelection={bi:Number(el.dataset.block),ri:Number(el.dataset.row)}});
+ $('modelPaper').addEventListener('input',modelReportEdit);
+ $('modelPaper').addEventListener('click',modelReportAction);
+ $('modelRestoreContent').onclick=()=>{if(!modelDraft||confirm('¿Restaurar el contenido del registro pastoral y descartar las ediciones del informe?')){modelDraft=null;modelSelection=null;modelRefresh()}};
  // Inline edit: mirror the form without replacing the focused field, so typing is uninterrupted.
  $('modelPaper').addEventListener('input',e=>{if(e.target.id!=='modelInlineName'||!modelState)return;const name=e.target.value,form=$('modelOptions');form.elements.modelName.value=name;modelState.displayName=name;$('modelStatus').textContent=modelState.count+' registros del mes · '+name;rememberModelName(form.elements.modelPastor.value,name);const ok=!!name.trim()&&form.checkValidity();$('modelWordBtn').disabled=!ok;$('modelPdfBtn').disabled=!ok;$('modelError').textContent=ok?'':'Escribe el nombre completo.'});
  $('modelPaper').addEventListener('change',e=>{if(e.target.id==='modelInlineName'&&modelState){rememberModelName(modelState.pid,e.target.value)}});
@@ -248,4 +292,4 @@ function bindModelDialog(){
  $('modelReset').onclick=()=>{if(!modelState)return;const form=$('modelOptions'),k=form.elements.modelKind.value,pid=form.elements.modelPastor.value,m=form.elements.modelMonth.value;const name=form.elements.modelName.value;form.innerHTML=modelControls(k,modelDefaults(k),pid);form.elements.modelName.value=name;form.elements.modelMonth.value=periodOK(m)?m:reportMonth;modelRefresh()};
  window.addEventListener('afterprint',()=>{$('modelPrintStyle').textContent='';if(modelPrintTitle!==null){document.title=modelPrintTitle;modelPrintTitle=null}})
 }
-function modelReportCards(){return '<section class="card model-cards">'+cardHead('Informes mensuales','Selecciona un modelo para revisar el documento, personalizar sus márgenes y exportarlo.')+'<div class="model-card-grid">'+[['ministerial','Estadísticas ministeriales','Formulario mensual del Consejo Local.'],['visitas','Informe de visitas','Cuadros separados de Bethel y congregaciones.'],['actividades','Actividades del mes','Lista numerada de actividades complementarias y cantidades.']].map(([k,title,desc])=>'<div class="model-card"><h3>'+title+'</h3><p>'+desc+'</p>'+button('Preparar informe','pastoralModel','secondary',k)+'</div>').join('')+'</div></section>'}
+function modelReportCards(){return '<section class="card model-cards">'+cardHead('Informes mensuales','Selecciona un modelo para editar el contenido, personalizar sus márgenes y exportarlo.')+'<div class="model-card-grid">'+[['ministerial','Estadísticas ministeriales','Formulario mensual del Consejo Local.'],['visitas','Informe de visitas','Cuadros separados de Bethel y congregaciones.'],['actividades','Actividades del mes','Lista numerada de actividades complementarias y cantidades.']].map(([k,title,desc])=>'<div class="model-card"><h3>'+title+'</h3><p>'+desc+'</p>'+button('Preparar informe','pastoralModel','secondary',k)+'</div>').join('')+'</div></section>'}

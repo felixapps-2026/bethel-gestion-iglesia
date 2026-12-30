@@ -103,3 +103,22 @@
 .receipt-model.voided{border-color:#a23b35}
 @media(max-width:700px){.receipt-model{padding:11px 9px}.receipt-model .receipt-title{font-size:13px}.receipt-model-cell{padding:5px 6px;gap:4px}.receipt-model-row{gap:5px}.receipt-label{font-size:10px}.receipt-value{font-size:11px}.receipt-model-date-row{grid-template-columns:1fr}.receipt-date-parts .receipt-value{font-size:12px}.receipt-model-signs{gap:10px}.receipt-model-number .receipt-value,.receipt-model-amount .receipt-value{font-size:13px}}
 @media print{#printArea .receipt-model{padding:9px 12px 8px;border:1px solid #284961;border-radius:9px;line-height:1.2;font-size:10px}#printArea .receipt-model .receipt-head{padding:0 0 4px}#printArea .receipt-model .receipt-logo{width:62px;height:40px}#printArea .receipt-model .receipt-title{margin:5px 0 6px;font-size:13px}#printArea .receipt-model-fields{gap:4px}#printArea .receipt-model-row{gap:7px}#printArea .receipt-model-date-row{grid-template-columns:1fr 1fr}#printArea .receipt-model-cell{min-height:24px;padding:4px 7px;gap:5px;border-radius:5px;background:#e5f2f9!important}#printArea .receipt-label{font-size:10px}#printArea .receipt-value{font-size:11px}#printArea .receipt-model-date{padding:2px 7px}#printArea .receipt-date-parts small{font-size:8px}#printArea .receipt-model-number .receipt-value,#printArea .receipt-model-amount .receipt-value{font-size:13px}#printArea .receipt-model-concept{min-height:46px}#printArea .receipt-concept-rule{height:8px}#printArea .receipt-model-signs{margin-top:6px;gap:20px;font-size:10px}#printArea .receipt-model-signs strong{min-height:20px;font-size:10px}#printArea .receipt-model .receipt-foot{margin-top:4px;font-size:8px}#printArea .receipt-model-notes{font-size:9px}}
+
+/* Bethel 2.8: series visually distinct; original and duplicate share the same tint. */
+.receipt-model{--receipt-tint:#edf1f5;--receipt-border:#52687a}
+.receipt-model-tithe{--receipt-tint:#e6f3e9;--receipt-border:#3a7151}
+.receipt-model-offering{--receipt-tint:#e5f2fb;--receipt-border:#426c8e}
+.receipt-model-other{--receipt-tint:#fff3d9;--receipt-border:#a47d32}
+.receipt-model:not(.voided){border-color:var(--receipt-border)}
+.receipt-model .receipt-model-cell{background:var(--receipt-tint);border-color:var(--receipt-border)}
+.receipt-model .receipt-date-parts{grid-template-columns:.85fr 1.25fr 1fr}
+.model-month{display:inline-block;min-width:2.75cm;padding:0 .3em;text-align:center;text-decoration:none;border-bottom:1px solid #222}
+#modelRestoreContent{margin-top:8px;width:100%}
+#modelContentStatus{font-size:12px;color:#526a5b}
+.model-paper [data-model-edit]{cursor:text;outline:1px dashed transparent;outline-offset:-1px;white-space:pre-wrap;overflow-wrap:anywhere}
+.model-paper [data-model-edit]:hover{background:#f0f7f4;outline-color:#b8d5c4}
+.model-paper [data-model-edit]:focus{outline:2px solid #27805b;outline-offset:-2px;background:#f0f7f4}
+.model-edit-tools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;margin:0 0 5px;font:12px Arial,sans-serif}
+.model-edit-tools button{border:1px solid #c5d7cc;background:#f4f8f5;color:#285a40;border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer}
+.model-edit-tools button:focus-visible{outline:2px solid #27805b}
+@media print{#printArea .receipt-model:not(.voided){border-color:var(--receipt-border)}#printArea .receipt-model .receipt-model-cell{background:var(--receipt-tint)!important;border-color:var(--receipt-border);-webkit-print-color-adjust:exact;print-color-adjust:exact}#printArea .model-month{min-width:2.75cm}.model-edit-tools{display:none!important}}

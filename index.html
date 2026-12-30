@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#173c37">
 <title>Bethel · Administración de la iglesia</title>
-<link rel="manifest" href="manifest.json?v=2.7.0"><link rel="icon" href="icon-192-rounded.png"><link rel="apple-touch-icon" href="icon-192-rounded.png">
-<link rel="stylesheet" href="styles.css?v=2.7.0">
+<link rel="manifest" href="manifest.json?v=2.8.0"><link rel="icon" href="icon-192-rounded.png"><link rel="apple-touch-icon" href="icon-192-rounded.png">
+<link rel="stylesheet" href="styles.css?v=2.8.0">
 </head>
 <body>
 <div id="loginPanel" class="auth-page hidden"></div>
@@ -25,7 +25,7 @@
     <button class="nav-link hidden" data-view="users"><span class="nav-icon">♧</span> Usuarios y permisos</button>
     <button class="nav-link" data-view="settings"><span class="nav-icon">⚙</span> Configuración</button>
   </nav>
-  <div class="side-bottom"><div class="privacy-dot"></div><div><span id="modeLabel">Datos en este dispositivo</span><small>Versión 2.7 · Felix Apps</small></div></div>
+  <div class="side-bottom"><div class="privacy-dot"></div><div><span id="modeLabel">Datos en este dispositivo</span><small>Versión 2.8 · Felix Apps</small></div></div>
 </aside>
 <main class="main" id="main">
   <header class="topbar"><button id="menuBtn" class="icon-btn menu-btn" aria-label="Abrir menú">☰</button><div class="breadcrumb"><span>Bethel</span><span class="slash">/</span><strong id="crumb">Inicio</strong></div><div class="top-date" id="todayLabel"></div><span class="session-info" id="sessionInfo"></span><button id="logoutBtn" class="secondary hidden">Salir</button><button id="installBtn" class="secondary hidden">Instalar</button></header>
@@ -36,13 +36,13 @@
 <dialog id="editor" aria-labelledby="dialogTitle"><div class="dialog-head"><div><h2 id="dialogTitle"></h2><p id="dialogSubtitle"></p></div><button class="icon-btn" id="closeEditor" aria-label="Cerrar">×</button></div><form id="editorForm" autocomplete="off"><div id="editorFields"></div><p class="error" id="formError" role="alert"></p><div class="dialog-actions"><button type="button" id="cancelEditor" class="secondary">Cancelar</button><button type="submit" class="primary" id="saveEditor">Guardar</button></div></form></dialog>
 <dialog id="previewDialog" class="preview-dialog" aria-labelledby="previewTitle"><div class="dialog-head"><div><h2 id="previewTitle">Vista previa</h2><p>Revisa el documento antes de imprimirlo.</p></div><button class="icon-btn" id="closePreview" aria-label="Cerrar">×</button></div><div id="previewContent" class="preview-body"></div><div class="dialog-actions"><button class="secondary" id="previewBack">Cerrar</button><button class="primary" id="printButton">Imprimir / Guardar PDF</button></div></dialog>
 <dialog id="modelDialog" class="model-dialog" aria-labelledby="modelDialogTitle">
- <header class="dialog-head"><div><h2 id="modelDialogTitle">Informe mensual · Vista previa</h2><p>Configura el documento antes de exportarlo.</p></div><button type="button" class="icon-btn" id="modelClose" aria-label="Cerrar">×</button></header>
- <div class="model-workspace"><aside class="model-config"><form id="modelOptions"></form><button type="button" class="secondary" id="modelReset">Restablecer formato</button><p id="modelError" class="error" role="alert"></p></aside><div class="model-preview"><div class="model-preview-bar"><span id="modelStatus" role="status"></span><small>Vista previa · el documento se pagina al exportar</small></div><div id="modelPaper"></div></div></div>
+ <header class="dialog-head"><div><h2 id="modelDialogTitle">Informe mensual · Vista previa</h2><p>Edita el contenido y configura el documento antes de exportarlo.</p></div><button type="button" class="icon-btn" id="modelClose" aria-label="Cerrar">×</button></header>
+ <div class="model-workspace"><aside class="model-config"><form id="modelOptions"></form><button type="button" class="secondary" id="modelReset">Restablecer formato</button><button type="button" class="secondary" id="modelRestoreContent">Restaurar contenido automático</button><p id="modelError" class="error" role="alert"></p></aside><div class="model-preview"><div class="model-preview-bar"><span id="modelStatus" role="status"></span><small id="modelContentStatus" role="status">Haz clic en el texto o en las celdas para editar el informe.</small></div><div id="modelPaper"></div></div></div>
  <footer class="dialog-actions model-footer"><button type="button" class="secondary" id="modelBack">Cerrar</button><button type="button" class="secondary" id="modelWordBtn">Descargar Word</button><button type="button" class="primary" id="modelPdfBtn">Exportar PDF</button></footer>
 </dialog>
 <style id="modelPrintStyle"></style>
 <div id="toast" role="status" aria-live="polite"></div><div id="printArea" aria-hidden="true"></div>
 <script src="firebase-config.js" defer></script>
-<script src="pastoral-models.js?v=2.7.0" defer></script>
-<script src="app.js?v=2.7.0" defer></script>
+<script src="pastoral-models.js?v=2.8.0" defer></script>
+<script src="app.js?v=2.8.0" defer></script>
 </body></html>

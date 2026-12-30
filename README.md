@@ -73,3 +73,9 @@ Estadísticas ministeriales conserva su cuadro y emplea el encabezado del formul
 
 ## Versión 2.7 — recibos y nombre editable
 El nombre completo se puede escribir directamente en la vista previa del formulario ministerial o en el control lateral. La preferencia se conserva por cuenta y pastor en el mismo navegador; la identidad del registro pastoral no cambia. El logo ministerial tiene la palabra BETHEL recta y pequeña; el logo original de recibos se mantiene. Los recibos usan No., Por, Lugar, Fecha (día/mes/año), Recibí de, La cantidad de, Por concepto de, Nombre y Firma. El contenido se registra sin datos de los ejemplos; los originales y copias se mantienen. El correlativo nuevo se calcula por tipo y año de la fecha del recibo, empieza en 01 si no existen recibos de ese tipo en el año, incluye los anulados y usa una referencia interna única con año. Los recibos históricos no se renumeran. Actualiza las aplicaciones de todos los tesoreros para usar esta numeración.
+
+## Versión 2.8 — edición de recibos e informes
+- Recibos: editar datos vigentes, limpiar campos del formulario y eliminar definitivamente el contenido previa confirmación. Se reserva únicamente su número de serie y año; las cajas cerradas están protegidas. No se renumeran los recibos.
+- Fondo verde claro para diezmos, azul claro para ofrendas y dorado claro para otros aportes. Símbolo Q en el campo de importe y más espacio del mes.
+- Informes pastorales: editar directamente textos y cuadros de la vista previa, agregar/quitar filas o actividades y restaurar contenido automático. Las ediciones son de la exportación Word/PDF; no alteran el registro pastoral. Los totales de visitas se recalculan.
+- Se conserva la base de datos y los permisos de acceso existentes.
