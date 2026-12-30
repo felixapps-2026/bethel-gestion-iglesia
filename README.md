@@ -1,4 +1,4 @@
-BETHEL · GESTIÓN DE IGLESIA 2.0
+BETHEL · GESTIÓN DE IGLESIA 2.1
 Iglesia Evangélica Centroamericana Bethel
 San Miguel Acatán, Huehuetenango
 Felix Apps
@@ -8,7 +8,7 @@ El sitio usa Firebase Authentication y Cloud Firestore.
 Cada usuario necesita un correo autorizado, su contraseña propia y verificar el correo.
 Primero el administrador crea su cuenta con el correo previamente autorizado.
 Después puede autorizar los demás correos desde Usuarios y permisos.
-No se comparten contraseñas. El presidente consulta sin modificar; los pastores
+No se comparten contraseñas. El presidente consulta los informes de ambos pastores y padrón sin modificar; los pastores
 registran sus actividades y consultan su propio informe; tesorería trabaja en las
 cajas y recibos; secretaría trabaja en correspondencia. El administrador accede a todo.
 
@@ -16,7 +16,7 @@ DATOS DE LA VERSIÓN ANTERIOR
 Los registros anteriores siguen en el almacenamiento local del dispositivo.
 Desde Configuración, el administrador puede descargar la copia local anterior.
 Si la nube no tiene registros, puede importar esa copia previa a la nube privada
-con confirmación explícita. No se sube el padrón automáticamente.
+con confirmación explícita. El padrón se integra desde la cuenta administrativa y se conserva en la nube privada.
 Para respaldos de otro dispositivo, descarga el JSON en aquel dispositivo y restaura
 desde Configuración. Haz respaldos antes de reemplazar datos. Guárdalos en privado.
 
@@ -47,6 +47,7 @@ La app requiere conexión para entrar y guardar datos compartidos.
 Cada módulo admite hasta unos 760 KB de datos; ante el aviso de límite,
 exporta respaldo y solicita ampliación de almacenamiento antes de seguir.
 Las reglas están en firebase/firestore.rules. No cambiar a modo de prueba.
+La única cuenta de administrador es la marcada primary: true en Firebase; no se pueden crear administradores desde la app. Eliminar un usuario revoca su acceso sin eliminar registros históricos.
 No incluir el padrón ni respaldos, contraseñas ni claves de servicio en GitHub.
 El proyecto debe mantener restringidos los permisos de su consola Firebase.
 Realiza respaldos privados periódicos desde el administrador.
