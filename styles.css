@@ -196,3 +196,23 @@
 .cert-background-controls>div{display:flex;flex-direction:column;gap:7px;min-width:0}
 .cert-background-controls small{font-size:11px;color:#577064}
 @media(max-width:700px){.cert-background-controls{grid-template-columns:1fr}.cert-model-thumb{height:72px}}
+
+/* Paper size follows the selected landscape format in both preview and print. */
+.certificate-sheet{width:var(--cert-width,10.45in);height:var(--cert-height,7.95in)}
+.certificate-background{object-position:center bottom}
+.cert-header h2{font-size:17pt;line-height:1.15}
+.cert-header p{font-size:11.5pt}
+.cert-compact .cert-header h2{font-size:15pt}
+.cert-compact .cert-header p{font-size:10.5pt}
+.cert-preview-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:0 0 12px;justify-content:center}
+.cert-preview-tools label{font-size:12px;font-weight:650;color:var(--muted)}
+.cert-preview-tools select{width:auto;max-width:100%}
+.cert-preview-tools button{white-space:nowrap}
+@media screen and (max-width:700px){.cert-preview-tools{justify-content:flex-start}.cert-preview-tools select{flex:1;min-width:130px}}
+@media screen and (min-width:701px){.certificate-preview-dialog .certificate-sheet[data-paper="oficio"],.certificate-preview-dialog .certificate-sheet[data-paper="legal"]{zoom:.73}}
+@media screen and (min-width:701px) and (max-width:1050px){.certificate-preview-dialog .certificate-sheet[data-paper="oficio"],.certificate-preview-dialog .certificate-sheet[data-paper="legal"]{zoom:.55}}
+@media print{#printArea .certificate-sheet{width:var(--cert-width,10.45in);height:var(--cert-height,7.95in)}}
+/* Keep the printed Bible below the actual signatures on the discipleship model. */
+.cert-discipleship .cert-scripture{margin:.13in 0 .09in}
+.cert-discipleship .cert-signatures{margin-top:.20in}
+.cert-discipleship .cert-sign-line,.cert-discipleship .cert-sign strong{text-shadow:0 0 3px #fff,0 0 6px #fff}

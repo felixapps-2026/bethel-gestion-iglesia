@@ -9,13 +9,41 @@ const CERT_MODELS={
  membership:{label:'Membresía',title:'Certificado de membresía',color:'#514477',paper:'#f8f5fc',body:'Por haber sido recibido(a) como miembro de esta iglesia, participando de la comunión, la edificación y el servicio de la congregación.',verse:'Vosotros, pues, sois el cuerpo de Cristo, y miembros cada uno en particular.',reference:'1 Corintios 12:27'},
  service:{label:'Reconocimiento de servicio',title:'Reconocimiento de servicio',color:'#805229',paper:'#fdf7ee',body:'En gratitud por su dedicación, fidelidad y valioso servicio a la obra del Señor y a nuestra iglesia.',verse:'Vuestro trabajo en el Señor no es en vano.',reference:'1 Corintios 15:58'}
 };
-const CERT_LOGO='cegic-logo.png?v=3.0.0';
+const CERT_LOGO='cegic-logo.png?v=3.1.0';
 const CERT_BACKGROUNDS={baptism:'certificate-water.jpg',marriage:'certificate-marriage.jpg',discipleship:'certificate-discipleship.jpg',membership:'certificate-membership.jpg',service:'certificate-service.jpg'};
-const defaultCertBackground=k=>CERT_BACKGROUNDS[k]+'?v=3.0.0';
+const defaultCertBackground=k=>CERT_BACKGROUNDS[k]+'?v=3.1.0';
 const CERT_LEGACY_VERSES={baptism:'Así también nosotros andemos en novedad de vida.',marriage:'Por tanto, lo que Dios juntó, no lo aparte el hombre.'};
 const stripCertQuotes=s=>String(s??'').trim().replace(/^["“”«»]+|["“”«»]+$/g,'').trim();
 function certVerse(r){const v=stripCertQuotes(r.verse);return CERT_LEGACY_VERSES[r.certKind]===v&&r.verseRef===CERT_MODELS[r.certKind]?.reference?CERT_MODELS[r.certKind].verse:v}
-function certVerseReference(r){const ref=String(r.verseRef||'').trim(),m=CERT_MODELS[r.certKind];return m&&ref===m.reference&&certVerse(r)===m.verse?ref+' · RVR1960':ref}
+function certVerseReference(r){return String(r.verseRef||'').trim().replace(/\s*·\s*RVR\s*1960\s*$/i,'').trim()}
+const CERT_PAPERS={
+ letter:{label:'Carta · 8.5 × 11 pulg.',w:15840,h:12240},
+ a4:{label:'A4 · 210 × 297 mm',w:16838,h:11906},
+ oficio:{label:'Oficio · 8.5 × 13 pulg.',w:18720,h:12240},
+ legal:{label:'Legal · 8.5 × 14 pulg.',w:20160,h:12240}
+};
+const certPaperKey=k=>Object.hasOwn(CERT_PAPERS,k)?k:'letter';
+const certPaperSpec=k=>CERT_PAPERS[certPaperKey(k)];
+const certPaperOptions=k=>options(Object.entries(CERT_PAPERS).map(([id,p])=>[id,p.label]),certPaperKey(k));
+const certInch=tw=>(tw/1440).toFixed(5)+'in';
+function certPageCSS(k){const p=certPaperSpec(k);return '@page {size:'+certInch(p.w)+' '+certInch(p.h)+';margin:0.25in;}'}
+function certPaperStyle(k){const p=certPaperSpec(k);return '--cert-width:'+certInch(p.w-792)+';--cert-height:'+certInch(p.h-792)+';'}
+function certJpegRatio(bytes){
+ // Read only the JPEG frame dimensions so the Word background retains its aspect ratio.
+ for(let i=2;i+8<bytes.length&&bytes[0]===255&&bytes[1]===216;){
+  if(bytes[i++]!==255)break;while(bytes[i]===255)i++;
+  const m=bytes[i++];if(m===0xda||m===0xd9)break;if(m===1||m>=0xd0&&m<=0xd7)continue;
+  const n=(bytes[i]<<8)|bytes[i+1];if(n<2||i+n>bytes.length)break;
+  if([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(m)&&n>=7){const h=(bytes[i+3]<<8)|bytes[i+4],w=(bytes[i+5]<<8)|bytes[i+6];if(w&&h)return w/h}
+  i+=n
+ }
+ return 1300/989
+}
+function certWordCrop(bytes,w,h){
+ const src=certJpegRatio(bytes),dest=w/h;
+ if(src<dest)return '<a:srcRect t="'+Math.round((1-src/dest)*100000)+'"/>';
+ const side=Math.round((1-dest/src)*50000);return '<a:srcRect l="'+side+'" r="'+side+'"/>'
+}
 const certificateRecords=d=>d.letters.filter(l=>l.recordType==='certificate');
 const regularLetters=d=>d.letters.filter(l=>!l.recordType||!['certificate','certificateSeal','certificateBackground','certificateTheme'].includes(l.recordType));
 const certificateSeals=d=>d.letters.filter(l=>l.recordType==='certificateSeal');
@@ -55,7 +83,7 @@ function certificateTable(rs){return rs.length?'<div class="table-wrap"><table><
 function certificateById(idv){return certificateRecords(data).find(r=>r.id===idv)}
 function certificateBase(kind){
  const m=CERT_MODELS[kind];
- return {recordType:'certificate',certKind:kind,kind:'Constancia',direction:'outgoing',subject:m.title,recipient:'',spouse:'',date:today(),place:data.settings.location||DEFAULTS.location,church:data.settings.church||DEFAULTS.church,body:m.body,verse:m.verse,verseRef:m.reference,signatory:'',president:'',sealId:'',backgroundId:certThemeId(kind),status:'sent'}
+ return {recordType:'certificate',certKind:kind,kind:'Constancia',direction:'outgoing',subject:m.title,recipient:'',spouse:'',date:today(),place:data.settings.location||DEFAULTS.location,church:data.settings.church||DEFAULTS.church,body:m.body,verse:m.verse,verseRef:m.reference,signatory:'',president:'',sealId:'',backgroundId:certThemeId(kind),paper:'letter',status:'sent'}
 }
 function certBackgroundField(r){
  const imgs=sorted(certificateBackgrounds(data)).filter(s=>validCertBackground(s.backgroundImage));
@@ -94,9 +122,10 @@ function certEditorFields(r){
  (marriage?field('Nombre del segundo cónyuge','certSpouse',r.spouse,'required maxlength="120"','text','span-2'):'')+
  field('Fecha del acto o reconocimiento','certDate',r.date,'required','date')+field('Lugar','certPlace',r.place,'required maxlength="120"')+
  field('Nombre de la iglesia','certChurch',r.church,'maxlength="150" required','text','span-2')+
+ '<div class="field span-2"><label for="f_certPaper">Tamaño de papel (horizontal)</label><select id="f_certPaper" name="certPaper">'+certPaperOptions(r.paper)+'</select></div>'+
  areaField('Contenido del certificado','certBody',r.body,'maxlength="350" required rows="3"')+
  areaField('Texto bíblico (RVR1960)','certVerse',certVerse(r),'maxlength="240" required rows="2"')+
- field('Referencia bíblica','certVerseRef',r.verseRef,'maxlength="90" required','text','span-2')+
+ field('Referencia bíblica','certVerseRef',certVerseReference(r),'maxlength="90" required','text','span-2')+
  '<div class="field"><label for="f_certPastor">Nombre del pastor</label><input id="f_certPastor" name="certPastor" list="certificatePastorNames" maxlength="120" value="'+esc(r.signatory)+'" placeholder="Nombre (opcional)"><datalist id="certificatePastorNames">'+Object.values(cleanMinisters(data.settings.ministers)).filter(p=>p.title==='Pastor').map(p=>'<option value="'+esc(p.name)+'"></option>').join('')+'</datalist></div>'+
  field('Nombre del presidente','certPresident',r.president||(!r.id?pres:''),'maxlength="120"')+
  '<div class="field span-2 cert-seal-field"><label for="f_certSeal">Sello</label><div class="cert-seal-controls"><div id="certSealPreview" class="cert-seal-preview"></div><div><select id="f_certSeal" name="certSeal">'+options([['','Sin sello (espacio para sellar a mano)'],...seals.map(s=>[s.id,'Sello guardado · '+prettyDate(s.date)])],r.sealId||'')+'</select><label class="cert-upload-label">Cargar imagen del sello<input type="file" id="certSealFile" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="secondary" id="certSealRemove">Quitar sello</button><small>La imagen se conserva de forma privada. Puedes reutilizarla en otros certificados.</small></div></div></div>'+certBackgroundField(r)+'</div>'+
@@ -112,7 +141,7 @@ function certificateEditor(kind,existing=null){
  if(!existing){base.sealId=sorted(certificateSeals(data)).find(s=>validSeal(s.sealImage))?.id||''}
  let pendingSeal='',loadingSeal=false,bg;
  const getForm=fd=>{
-  const r={...base,recipient:text(fd.get('certRecipient'),120),spouse:kind==='marriage'?text(fd.get('certSpouse'),120):'',date:String(fd.get('certDate')),place:text(fd.get('certPlace'),120),church:text(fd.get('certChurch'),150),body:text(fd.get('certBody'),350),verse:stripCertQuotes(text(fd.get('certVerse'),240)),verseRef:text(fd.get('certVerseRef'),90),signatory:text(fd.get('certPastor'),120),president:text(fd.get('certPresident'),120),sealId:String(fd.get('certSeal')||''),backgroundId:String(fd.get('certBackground')||'')};
+  const r={...base,recipient:text(fd.get('certRecipient'),120),spouse:kind==='marriage'?text(fd.get('certSpouse'),120):'',date:String(fd.get('certDate')),place:text(fd.get('certPlace'),120),church:text(fd.get('certChurch'),150),body:text(fd.get('certBody'),350),verse:stripCertQuotes(text(fd.get('certVerse'),240)),verseRef:certVerseReference({verseRef:text(fd.get('certVerseRef'),90)}),paper:certPaperKey(fd.get('certPaper')),signatory:text(fd.get('certPastor'),120),president:text(fd.get('certPresident'),120),sealId:String(fd.get('certSeal')||''),backgroundId:String(fd.get('certBackground')||'')};
   if(!r.recipient||(kind==='marriage'&&!r.spouse)||!dateOK(r.date)||!r.place||!r.church||!r.body||!r.verse||!r.verseRef)throw Error('Completa los campos obligatorios del certificado.');
   if(loadingSeal||bg?.loading())throw Error('Espera a que se carguen las imágenes.');
   return r
@@ -141,12 +170,17 @@ function certificateMarkup(r,seal='',blank=false,background=certBackgroundSource
  const m=CERT_MODELS[r.certKind],names=blank?'':certName(r),compact=names.length>100||r.body.length>235||r.verse.length>155||r.church.length>100||r.place.length>80,long=names.length>86?' cert-name-long':names.length>54?' cert-name-medium':'';
  const title=r.certKind==='service'?'Reconocimiento de': 'Certificado de', main=r.certKind==='service'?'Servicio':m.label;
  const sign=(name,label)=>'<div class="cert-sign"><div class="cert-sign-line">'+(name?esc(name):'&nbsp;')+'</div><strong>'+label+'</strong></div>';
- return '<article class="certificate-sheet cert-'+r.certKind+(compact?' cert-compact':'')+'" style="--cert-accent:'+m.color+';--cert-paper:'+m.paper+'">'+'<img class="certificate-background" src="'+esc(background)+'" alt="">'+'<div class="cert-frame"><header class="cert-header"><img src="'+CERT_LOGO+'" alt="Logo CEGIC"><div><h2>'+esc(r.church)+'</h2><p>'+esc(r.place)+'</p></div></header><div class="cert-title"><span>'+title+'</span><h1>'+esc(main)+'</h1></div><p class="cert-award">'+(r.certKind==='marriage'?'Se extiende a:':'Otorgado a:')+'</p><div class="cert-recipient'+long+'">'+esc(names)+'</div><p class="cert-body">'+esc(r.body)+'</p><div class="cert-scripture"><p>'+esc(certVerse(r))+'</p><strong>'+esc(certVerseReference(r))+'</strong></div><p class="cert-date">'+esc(blank?'El día ____ de __________________ del año ______.':'Extendido en '+r.place+', el '+certDate(r.date)+'.')+'</p><div class="cert-signatures">'+sign(r.signatory,'Pastor')+'<div class="cert-stamp">'+(validSeal(seal)?'<img src="'+esc(seal)+'" alt="Sello">':'<span class="cert-stamp-placeholder" aria-hidden="true"></span>')+'</div>'+sign(r.president,'Presidente')+'</div></div></article>'
+ return '<article class="certificate-sheet cert-'+r.certKind+(compact?' cert-compact':'')+'" data-paper="'+certPaperKey(r.paper)+'" style="--cert-accent:'+m.color+';--cert-paper:'+m.paper+';'+certPaperStyle(r.paper)+'">'+'<img class="certificate-background" src="'+esc(background)+'" alt="">'+'<div class="cert-frame"><header class="cert-header"><img src="'+CERT_LOGO+'" alt="Logo CEGIC"><div><h2>'+esc(r.church)+'</h2><p>'+esc(r.place)+'</p></div></header><div class="cert-title"><span>'+title+'</span><h1>'+esc(main)+'</h1></div><p class="cert-award">'+(r.certKind==='marriage'?'Se extiende a:':'Otorgado a:')+'</p><div class="cert-recipient'+long+'">'+esc(names)+'</div><p class="cert-body">'+esc(r.body)+'</p><div class="cert-scripture"><p>'+esc(certVerse(r))+'</p><strong>'+esc(certVerseReference(r))+'</strong></div><p class="cert-date">'+esc(blank?'El día ____ de __________________ del año ______.':'Extendido en '+r.place+', el '+certDate(r.date)+'.')+'</p><div class="cert-signatures">'+sign(r.signatory,'Pastor')+'<div class="cert-stamp">'+(validSeal(seal)?'<img src="'+esc(seal)+'" alt="Sello">':'<span class="cert-stamp-placeholder" aria-hidden="true"></span>')+'</div>'+sign(r.president,'Presidente')+'</div></div></article>'
 }
 function certificatePreview(r,seal=certSealSource(r.sealId),blank=false,background=certBackgroundSource(r)){
  if(!canRead('secretary')||!isCertKind(r.certKind))return;
- const markup=certificateMarkup(r,seal,blank,background);showPreview(CERT_MODELS[r.certKind].title,'<div class="cert-preview-scroll">'+markup+'</div>',markup);
+ let current={...r,paper:certPaperKey(r.paper)};
+ const markup=certificateMarkup(current,seal,blank,background);
+ const controls='<div class="cert-preview-tools"><label for="certPreviewPaper">Tamaño de papel</label><select id="certPreviewPaper">'+certPaperOptions(current.paper)+'</select><button type="button" class="secondary" id="certPreviewWord">Exportar Word</button></div>';
+ showPreview(CERT_MODELS[r.certKind].title,controls+'<div class="cert-preview-scroll" id="certPreviewPage">'+markup+'</div>',markup);
  $('previewDialog').classList.add('certificate-preview-dialog');
+ $('certPreviewPaper').onchange=()=>{current={...current,paper:certPaperKey($('certPreviewPaper').value)};const html=certificateMarkup(current,seal,blank,background);$('certPreviewPage').innerHTML=html;previewPrint=html};
+ $('certPreviewWord').onclick=()=>certificateWord(current,seal,background,blank);
 }
 function certificateBlank(k){if(!isCertKind(k))return;certificatePreview(certificateBase(k),'',true)}
 function cleanCertRecord(r){
@@ -155,12 +189,12 @@ function cleanCertRecord(r){
  if(r.recordType==='certificateTheme'){if(!isCertKind(r.certKind)||r.id!=='certificate-theme-'+r.certKind)throw Error('Modelo de certificado inválido.');return {...r,backgroundId:text(r.backgroundId,120)}}
  if(r.recordType!=='certificate')return r;
  if(!isCertKind(r.certKind)||!text(r.recipient)||r.certKind==='marriage'&&!text(r.spouse)||!text(r.church)||!text(r.place)||!text(r.verse)||!text(r.verseRef)||!text(r.body)||!['sent','archived'].includes(r.status))throw Error('Certificado inválido.');
- return {...r,recipient:text(r.recipient,120),spouse:text(r.spouse,120),church:text(r.church,150),place:text(r.place,120),body:text(r.body,350),verse:text(r.verse,240),verseRef:text(r.verseRef,90),signatory:text(r.signatory,120),president:text(r.president,120),sealId:text(r.sealId,120),backgroundId:text(r.backgroundId,120)}
+ return {...r,recipient:text(r.recipient,120),spouse:text(r.spouse,120),church:text(r.church,150),place:text(r.place,120),body:text(r.body,350),verse:text(r.verse,240),verseRef:certVerseReference({verseRef:text(r.verseRef,90)}),paper:certPaperKey(r.paper),signatory:text(r.signatory,120),president:text(r.president,120),sealId:text(r.sealId,120),backgroundId:text(r.backgroundId,120)}
 }
 
 // Editable landscape Word version, using actual OOXML paragraphs and image parts.
-function certificateDocx(r,logoBytes,sealBytes=null,backgroundBytes=null){
- const m=CERT_MODELS[r.certKind],accent=m.color.slice(1).toUpperCase();
+function certificateDocx(r,logoBytes,sealBytes=null,backgroundBytes=null,blank=false){
+ const m=CERT_MODELS[r.certKind],accent=m.color.slice(1).toUpperCase(),paper=certPaperSpec(r.paper),headerWidth=paper.w-2240,titleSize=r.church.length>100?30:34;
  const run=(s,o={})=>'<w:r><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:cs="Georgia"/><w:color w:val="'+(o.color||accent)+'"/><w:sz w:val="'+(o.size||24)+'"/><w:szCs w:val="'+(o.size||24)+'"/>'+(o.bold?'<w:b/>':'')+(o.italic?'<w:i/>':'')+'</w:rPr>'+String(s??'').split('\n').map((l,i)=>(i?'<w:br/>':'')+'<w:t xml:space="preserve">'+xml(l)+'</w:t>').join('')+'</w:r>';
  const p=(runs,o={})=>'<w:p><w:pPr>'+(o.bottomBorder?'<w:pBdr><w:bottom w:val="single" w:sz="5" w:space="4" w:color="'+accent+'"/></w:pBdr>':'')+'<w:spacing w:before="'+(o.before||0)+'" w:after="'+(o.after??85)+'" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>'+runs+'</w:p>';
  const para=(s,o={})=>p(run(s,o),o);
@@ -168,9 +202,9 @@ function certificateDocx(r,logoBytes,sealBytes=null,backgroundBytes=null){
  const cell=(content,width)=>'<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'+content+'</w:tc>';
  const table=(cells,widths)=>'<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,b)=>a+b,0)+'" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>'+cells.map((c,i)=>cell(c,widths[i])).join('')+'</w:tr></w:tbl>';
  const signature=(name,label)=>para(name||' ',{size:23,bottomBorder:true,after:65})+para(label,{size:23,bold:true,after:0});
- const name=certName(r),compact=name.length>95||r.body.length>230||r.verse.length>150||r.church.length>95||r.place.length>80;
+ const name=blank?'':certName(r),compact=name.length>95||r.body.length>230||r.verse.length>150||r.church.length>95||r.place.length>80;
  const sigs=table([signature(r.signatory,'Pastor'),sealBytes?p(image('rIdSeal','Sello',2,825000),{after:0}):para(' ',{size:19,after:0}),signature(r.president,'Presidente')],[4300,1800,4300]);
- const content=table([p(image('rIdCegic','CEGIC',1,940000),{after:0}),para(r.church,{size:30,bold:true,after:60})+para(r.place,{size:22,after:0}),para('',{after:0})],[1450,10700,1450])+
+ const content=table([p(image('rIdCegic','CEGIC',1,940000),{after:0}),para(r.church,{size:titleSize,bold:true,after:60})+para(r.place,{size:25,after:0}),para('',{after:0})],[1600,headerWidth-3200,1600])+
  para(r.certKind==='service'?'RECONOCIMIENTO DE':'CERTIFICADO DE',{size:22,bold:true,before:compact?100:230,after:25})+
  para(r.certKind==='service'?'Servicio':m.label,{size:60,italic:true,bold:true,after:compact?95:210})+
  para(r.certKind==='marriage'?'Se extiende a:':'Otorgado a:',{size:23,after:65})+
@@ -178,20 +212,20 @@ function certificateDocx(r,logoBytes,sealBytes=null,backgroundBytes=null){
  para(r.body,{size:26,after:compact?190:320,color:'26323A'})+
  para(certVerse(r),{size:24,italic:true,after:55})+
  para(certVerseReference(r),{size:21,bold:true,after:compact?175:400})+
- para('Extendido en '+r.place+', el '+certDate(r.date)+'.',{size:23,after:compact?170:650})+sigs;
+ para(blank?'El día ____ de __________________ del año ______.':'Extendido en '+r.place+', el '+certDate(r.date)+'.',{size:23,after:compact?170:650})+sigs;
  const ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
- const files={'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'+(backgroundBytes?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':'')+'</Types>','_rels/.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>','word/document.xml':'<?xml version="1.0" encoding="UTF-8"?><w:document '+ns+'><w:body>'+content+'<w:sectPr>'+(backgroundBytes?'<w:headerReference w:type="default" r:id="rIdCertHeader"/>':'')+'<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="600" w:right="1100" w:bottom="600" w:left="1100" w:header="250" w:footer="250" w:gutter="0"/><w:pgBorders w:offsetFrom="page">'+['top','left','bottom','right'].map(k=>'<w:'+k+' w:val="double" w:sz="10" w:space="24" w:color="'+accent+'"/>').join('')+'</w:pgBorders></w:sectPr></w:body></w:document>','word/media/cegic.png':logoBytes,'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdCegic" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/cegic.png"/>'+(sealBytes?'<Relationship Id="rIdSeal" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/seal.png"/>':'')+(backgroundBytes?'<Relationship Id="rIdCertHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>':'')+'</Relationships>'};
+ const files={'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'+(backgroundBytes?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':'')+'</Types>','_rels/.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>','word/document.xml':'<?xml version="1.0" encoding="UTF-8"?><w:document '+ns+'><w:body>'+content+'<w:sectPr>'+(backgroundBytes?'<w:headerReference w:type="default" r:id="rIdCertHeader"/>':'')+'<w:pgSz w:w="'+paper.w+'" w:h="'+paper.h+'" w:orient="landscape"/><w:pgMar w:top="600" w:right="1100" w:bottom="600" w:left="1100" w:header="250" w:footer="250" w:gutter="0"/><w:pgBorders w:offsetFrom="page">'+['top','left','bottom','right'].map(k=>'<w:'+k+' w:val="double" w:sz="10" w:space="24" w:color="'+accent+'"/>').join('')+'</w:pgBorders></w:sectPr></w:body></w:document>','word/media/cegic.png':logoBytes,'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdCegic" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/cegic.png"/>'+(sealBytes?'<Relationship Id="rIdSeal" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/seal.png"/>':'')+(backgroundBytes?'<Relationship Id="rIdCertHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>':'')+'</Relationships>'};
  if(sealBytes)files['word/media/seal.png']=sealBytes;
  if(backgroundBytes){
-  const cx=9555480,cy=7269480;
-  const anchor='<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="0" layoutInCell="0" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>251460</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>251460</wp:posOffset></wp:positionV><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="3" name="Fondo del certificado"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="3" name="fondo.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdCertBackground"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>';
+  const cx=(paper.w-792)*635,cy=(paper.h-792)*635,crop=certWordCrop(backgroundBytes,cx,cy);
+  const anchor='<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="0" layoutInCell="0" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>251460</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>251460</wp:posOffset></wp:positionV><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="3" name="Fondo del certificado"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="3" name="fondo.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdCertBackground"/>'+crop+'<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>';
   files['word/header1.xml']='<?xml version="1.0" encoding="UTF-8"?><w:hdr '+ns+'><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>'+anchor+'</w:p></w:hdr>';
   files['word/_rels/header1.xml.rels']='<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdCertBackground" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/background.jpg"/></Relationships>';
   files['word/media/background.jpg']=backgroundBytes
  }
  return zip20(files)
 }
-async function certificateWord(r){
+async function certificateWord(r,sealSource=certSealSource(r.sealId),backgroundSource=certBackgroundSource(r),blank=false){
  if(!canRead('secretary')||!isCertKind(r.certKind))return;
- try{const [response,bgResponse]=await Promise.all([fetch(CERT_LOGO),fetch(certBackgroundSource(r))]);if(!response.ok||!bgResponse.ok)throw Error('No se pudieron obtener las imágenes del certificado.');const background=new Uint8Array(await bgResponse.arrayBuffer()),logo=new Uint8Array(await response.arrayBuffer()),src=certSealSource(r.sealId),seal=src?Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0)):null;saveBlob('Bethel_'+r.certKind+'_'+r.number+'.docx',certificateDocx(r,logo,seal,background));notify('Certificado Word descargado.')}catch(e){notify(e.message||'No se pudo exportar el certificado.')}
+ try{const [response,bgResponse]=await Promise.all([fetch(CERT_LOGO),fetch(backgroundSource)]);if(!response.ok||!bgResponse.ok)throw Error('No se pudieron obtener las imágenes del certificado.');const background=new Uint8Array(await bgResponse.arrayBuffer()),logo=new Uint8Array(await response.arrayBuffer()),src=sealSource,seal=validSeal(src)?Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0)):null;saveBlob('Bethel_'+r.certKind+'_'+(r.number||(blank?'MODELO':'BORRADOR'))+'.docx',certificateDocx(r,logo,seal,background,blank));notify('Certificado Word descargado.')}catch(e){notify(e.message||'No se pudo exportar el certificado.')}
 }

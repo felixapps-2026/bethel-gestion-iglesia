@@ -20,7 +20,7 @@ const MODEL_TYPES=[
  ['Discipulado',['discipulado','discipulados']]
 ];
 const MODEL_NAMES={ministerial:'Informe pastoral mensual',visitas:'Informe de visitas',actividades:'Actividades del mes'};
-const MINISTERIAL_LOGO='ministerial-logo.png?v=3.0.0';
+const MINISTERIAL_LOGO='ministerial-logo.png?v=3.1.0';
 function complementaryActivity(a){
  return modelCategory(a)===-1&&(!visitType(a)||visitClassification(a).visitKind==='other');
 }
