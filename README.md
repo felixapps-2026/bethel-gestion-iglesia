@@ -65,3 +65,7 @@ Los datos guardados en Firebase permanecen al reinstalar o cambiar de dispositiv
 
 ## Versión 2.5 — modelos de informes mensuales
 En Informes pastorales, elige Estadísticas ministeriales, Informe de visitas o Actividades del mes. Cada documento utiliza un siervo y un mes informado. Elige carta/A4, vertical/horizontal, márgenes normal 2.54 cm, estrecho 1.27 cm, ancho 3.18 cm o personalizado; personaliza el tamaño, columnas, bordes, ancho y filas de los cuadros. Descarga Word con tablas editables o usa Exportar PDF y selecciona Guardar como PDF en la ventana de impresión. Los Word y PDF se generan en el dispositivo, sin enviar registros a otros servicios. Las visitas sin clasificación tienen un cuadro separado: edítalas en el Registro pastoral para especificar Bethel/congregaciones y miembros/enfermos. Configuración permite completar las categorías faltantes del modelo sin borrar las existentes. Los registros y permisos de Firebase se conservan.
+
+
+## Versión 2.6 — formato mensual
+Estadísticas ministeriales conserva su cuadro y emplea el encabezado del formulario original, con logo Bethel, mes/año, nombre y casillas Pastor/Obrero; la firma queda separada del cuadro. Actividades del mes incluye únicamente actividades complementarias, agrupadas por categoría y cantidad, sin tema, observaciones ni lugar. Las visitas pendientes de clasificar se conservan en el informe de visitas y no se incluyen como actividad complementaria hasta indicar su motivo. Se mantiene el formato personalizable, el informe de visitas y los permisos existentes.
