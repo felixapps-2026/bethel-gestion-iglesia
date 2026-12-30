@@ -85,3 +85,5 @@ El nombre completo se puede escribir directamente en la vista previa del formula
 - Cinco modelos: bautismo, matrimonio religioso, discipulado, membresía y reconocimiento de servicio. Nombre de la iglesia, logo original de CEGIC, textos bíblicos editables, nombres del pastor y presidente, y sello opcional en el centro entre las firmas.
 - Vista previa, impresión/guardar PDF en carta horizontal y Word editable con logo y sello (Word usa un diseño simplificado, sin la fotografía de agua).
 - El administrador y secretario corresponsal pueden crear, editar y archivar/restaurar certificados. El presidente los consulta. Los sellos y certificados se conservan en el módulo privado de secretaría, sin alterar los registros de actividades, recibos ni los permisos de Firebase.
+
+Versión 3.0 — Certificados: cinco fondos ilustrados, cambio de imagen por modelo o certificado, fragmentos bíblicos RVR1960 sin comillas, sello sin texto visible y logo CEGIC ligeramente mayor. Los fondos personalizados se guardan de forma privada en el módulo de secretaría y se incluyen en Word y PDF. No cambia los permisos ni elimina los registros anteriores.
