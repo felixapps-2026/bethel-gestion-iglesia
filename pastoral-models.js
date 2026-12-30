@@ -20,7 +20,7 @@ const MODEL_TYPES=[
  ['Discipulado',['discipulado','discipulados']]
 ];
 const MODEL_NAMES={ministerial:'Informe pastoral mensual',visitas:'Informe de visitas',actividades:'Actividades del mes'};
-const MINISTERIAL_LOGO='ministerial-logo.png?v=2.6.0';
+const MINISTERIAL_LOGO='ministerial-logo.png?v=2.7.0';
 function complementaryActivity(a){
  return modelCategory(a)===-1&&(!visitType(a)||visitClassification(a).visitKind==='other');
 }
@@ -80,6 +80,10 @@ function sanitizeModelConfig(k,x){
 }
 const reportColWidths=c=>c.cols.map(n=>n/c.cols.reduce((a,b)=>a+b,0)*100);
 function modelPerson(pid){const m=cleanMinisters(data.settings.ministers)[pid];return {name:m?.name||(pid==='unassigned'?'Sin asignar':pastorName(pid)),title:m?.title||''}}
+// A report-only name override, private to the signed-in account and device; it never changes the pastor ID.
+const modelNameKey=pid=>'bethel-report-name-v1-'+encodeURIComponent(sessionUser?.email||'local')+'-'+pid;
+function modelNameFor(pid){try{return text(localStorage.getItem(modelNameKey(pid)),150)||modelPerson(pid).name}catch{return modelPerson(pid).name}}
+function rememberModelName(pid,name){if(!pastorChoices().some(x=>x[0]===pid))return;const v=text(name,150);if(!v)return;try{localStorage.setItem(modelNameKey(pid),v)}catch{}}
 function selectedModelPastor(){const ps=pastorChoices();return sessionRole()==='pastor'?sessionUser.pastorId:ps.some(x=>x[0]===reportPastor)?reportPastor:ps[0]?.[0]}
 function modelVisitRows(acts){
  const out={bethel:new Map(),congregation:new Map(),unknown:new Map()};
@@ -134,15 +138,15 @@ function modelBuild(k,pid,m,cfg,displayName=''){
  return {kind:k,person,month:m,blocks,count:k==='actividades'?acts.filter(complementaryActivity).length:acts.length};
 }
 function modelHeaderShade(cfg){return {white:'FFFFFF',gray:'E9ECEC',green:'DCECE4'}[cfg.shade]}
-function ministerialHeaderMarkup(b){
+function ministerialHeaderMarkup(b,editable=false){
  const box=on=>'<span class="model-role-box" aria-label="'+(on?'Marcado':'Sin marcar')+'">'+(on?'X':'')+'</span>';
- return '<section class="model-ministerial-head"><div class="model-ministerial-first"><img src="'+MINISTERIAL_LOGO+'" alt="Logo Bethel"><strong>'+esc(b.line1)+'</strong></div><p class="model-ministerial-location">'+esc(b.line2)+'</p><p class="model-ministerial-title">'+esc(b.title)+'</p><p class="model-ministerial-meta">CORRESPONDIENTE AL MES DE <span class="model-underlined model-month">'+esc(b.month)+'</span> AÑO '+esc(b.year)+'</p><p class="model-ministerial-meta">NOMBRE: <span class="model-underlined model-name">'+esc(b.name)+'</span></p><p class="model-ministerial-role">PASTOR '+box(b.pastor)+' &nbsp; OBRERO '+box(b.obrero)+'</p></section>';
+ return '<section class="model-ministerial-head"><div class="model-ministerial-first"><img src="'+MINISTERIAL_LOGO+'" alt="Logo Bethel"><strong>'+esc(b.line1)+'</strong></div><p class="model-ministerial-location">'+esc(b.line2)+'</p><p class="model-ministerial-title">'+esc(b.title)+'</p><p class="model-ministerial-meta">CORRESPONDIENTE AL MES DE <span class="model-underlined model-month">'+esc(b.month)+'</span> AÑO '+esc(b.year)+'</p><p class="model-ministerial-meta">NOMBRE: '+(editable?'<input id="modelInlineName" class="model-inline-name" type="text" maxlength="150" aria-label="Nombre completo editable en el informe" value="'+esc(b.name)+'">':'<span class="model-underlined model-name">'+esc(b.name)+'</span>')+'</p><p class="model-ministerial-role">PASTOR '+box(b.pastor)+' &nbsp; OBRERO '+box(b.obrero)+'</p></section>';
 }
-function modelMarkup(model,cfg){
+function modelMarkup(model,cfg,editable=false){
  const cols=reportColWidths(cfg);
  return model.blocks.map(b=>{
   if(b.kind==='break')return '<div class="model-page-break" aria-hidden="true"></div>';
-  if(b.kind==='ministerialHeader')return ministerialHeaderMarkup(b);
+  if(b.kind==='ministerialHeader')return ministerialHeaderMarkup(b,editable);
   if(b.kind==='p'){const classes=['model-p',b.heading?'model-heading':'',b.center?'model-center':'',b.bold?'model-bold':'',b.italic?'model-italic':'',b.signature?'model-signature':'',b.signatureGap?'model-signature-gap':'',b.activityHeading?'model-activity-heading':'',b.list?'model-list':''].filter(Boolean).join(' ');return '<p class="'+classes+'">'+esc(b.text).replace(/\n/g,'<br>')+'</p>'}
   const row=(r,head=false,last=false)=>'<tr'+(last?' class="model-total"':'')+'>'+r.map((v,i)=>{const tag=head?'th':'td';return '<'+tag+' class="'+((b.numeric||[]).includes(i)?'model-num':'')+'">'+esc(v).replace(/\n/g,'<br>')+'</'+tag+'>'}).join('')+'</tr>';
   return '<table class="model-table" style="width:'+cfg.tableWidth+'%;margin-left:'+(cfg.align==='left'?'0':'auto')+';margin-right:'+(cfg.align==='right'?'0':'auto')+'"><colgroup>'+cols.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead>'+row(b.headers,true)+'</thead><tbody>'+b.rows.map((r,i)=>row(r,false,b.total&&i===b.rows.length-1)).join('')+'</tbody></table>';
@@ -150,7 +154,7 @@ function modelMarkup(model,cfg){
 }
 function modelStyle(cfg){return '--model-font:'+cfg.font+'pt;--model-padding:'+cfg.padding+'mm;--model-border:'+cfg.border+'pt;--model-shade:#'+modelHeaderShade(cfg)+';--model-list-gap:'+cfg.listSpacing+'pt'}
 function modelPreviewHtml(model,cfg){
- const [w,h]=reportDimensions(cfg),parts=[[]];for(const b of model.blocks){if(b.kind==='break')parts.push([]);else parts[parts.length-1].push(b)}return parts.map(blocks=>'<article class="model-paper" style="width:'+w+'cm;min-height:'+h+'cm;padding:'+cfg.top+'cm '+cfg.right+'cm '+cfg.bottom+'cm '+cfg.left+'cm;'+modelStyle(cfg)+'">'+modelMarkup({...model,blocks},cfg)+'</article>').join('')
+ const [w,h]=reportDimensions(cfg),parts=[[]];for(const b of model.blocks){if(b.kind==='break')parts.push([]);else parts[parts.length-1].push(b)}return parts.map(blocks=>'<article class="model-paper" style="width:'+w+'cm;min-height:'+h+'cm;padding:'+cfg.top+'cm '+cfg.right+'cm '+cfg.bottom+'cm '+cfg.left+'cm;'+modelStyle(cfg)+'">'+modelMarkup({...model,blocks},cfg,true)+'</article>').join('')
 }
 function modelWord(model,cfg,logoBytes=null){
  const [w,h]=reportDimensions(cfg),tw=cm=>Math.round(cm*1440/2.54),avail=tw(w-cfg.left-cfg.right),width=Math.round(avail*cfg.tableWidth/100),cols=reportColWidths(cfg).map(p=>Math.floor(width*p/100));cols[cols.length-1]+=width-cols.reduce((a,b)=>a+b,0);
@@ -196,7 +200,7 @@ function modelControls(k,cfg,pid){
  const margin=select('Márgenes','preset',[['normal','Normal (2.54 cm)'],['narrow','Estrecho (1.27 cm)'],['wide','Ancho (3.18 cm)'],['custom','Personalizado']],cfg.preset)+'<div class="model-four" id="modelMargins">'+['top','right','bottom','left'].map((n,i)=>num(['Superior','Derecho','Inferior','Izquierdo'][i]+' (cm)',n,cfg[n],.5,6,.01)).join('')+'</div>';
  const table=k==='actividades'?'<p class="model-control-note">Solo actividades complementarias, agrupadas por tipo y cantidad.</p>'+num('Espacio entre actividades (pt)','listSpacing',cfg.listSpacing,3,36,1):
  '<details open class="model-disclosure"><summary>Personalizar cuadros</summary>'+num('Ancho del cuadro (%)','tableWidth',cfg.tableWidth,65,100,1)+select('Alineación','align',[['left','Izquierda'],['center','Centro'],['right','Derecha']],cfg.align)+num('Espacio interno de celdas (mm)','padding',cfg.padding,.5,4,.1)+num('Grosor de borde (pt)','border',cfg.border,.25,2,.25)+select('Fondo del encabezado','shade',[['white','Blanco'],['gray','Gris claro'],['green','Verde claro']],cfg.shade)+(k==='visitas'?num('Filas vacías adicionales','blank',cfg.blank,0,30,1):'')+'<div class="model-columns"><span>Ancho relativo de columnas</span>'+cfg.cols.map((v,i)=>num((k==='visitas'?['No.','Nombres','Lugar','Visitas','Total']:['No.','Actividad','Cantidad'])[i],'col'+i,v,4,90,1)).join('')+'</div></details>';
- return select('Modelo','modelKind',Object.entries(MODEL_NAMES),k)+select('Pastor u obrero','modelPastor',choices,pid)+'<label class="model-control">Nombre completo en el informe<input name="modelName" type="text" maxlength="150" required value="'+esc(modelPerson(pid).name)+'"></label><label class="model-control">Mes informado<input type="month" name="modelMonth" value="'+esc(reportMonth)+'" required></label>'+paper+margin+num('Tamaño de letra (pt)','font',cfg.font,9,16,1)+table;
+ return select('Modelo','modelKind',Object.entries(MODEL_NAMES),k)+select('Pastor u obrero','modelPastor',choices,pid)+'<label class="model-control">Nombre completo en el informe<input name="modelName" type="text" maxlength="150" required value="'+esc(modelNameFor(pid))+'"></label><label class="model-control">Mes informado<input type="month" name="modelMonth" value="'+esc(reportMonth)+'" required></label>'+paper+margin+num('Tamaño de letra (pt)','font',cfg.font,9,16,1)+table;
 }
 function modelReadControls(){
  const form=$('modelOptions'),fd=new FormData(form),k=String(fd.get('modelKind')),pid=sessionRole()==='pastor'?sessionUser.pastorId:String(fd.get('modelPastor')),m=String(fd.get('modelMonth'));
@@ -207,11 +211,11 @@ function modelReadControls(){
 function modelRefresh(){
  try{
   if(!modelState||!canRead('pastoral'))throw Error('No tienes permiso para el informe.');
-  const form=$('modelOptions'),kind=form.elements.modelKind.value,pid=form.elements.modelPastor.value,month=form.elements.modelMonth.value;const displayName=modelState.pid&&modelState.pid!==pid?modelPerson(pid).name:form.elements.modelName.value;
+  const form=$('modelOptions'),kind=form.elements.modelKind.value,pid=form.elements.modelPastor.value,month=form.elements.modelMonth.value;const displayName=modelState.pid&&modelState.pid!==pid?modelNameFor(pid):form.elements.modelName.value;
   if(kind!==modelState.k){const cfg=loadModelConfig(kind);form.innerHTML=modelControls(kind,cfg,pid);form.elements.modelMonth.value=month;modelState.k=kind}if(form.elements.modelName.value!==displayName)form.elements.modelName.value=displayName;
   const preset=form.elements.preset.value;if(preset!=='custom'){const v={normal:2.54,narrow:1.27,wide:3.18}[preset];for(const n of ['top','right','bottom','left'])form.elements[n].value=v}
   for(const n of ['top','right','bottom','left'])form.elements[n].readOnly=preset!=='custom';
-  const o=modelReadControls(),model=modelBuild(o.k,o.pid,o.m,o.cfg,o.displayName);modelState={...o};$('modelPaper').innerHTML=modelPreviewHtml(model,o.cfg);
+  const o=modelReadControls(),model=modelBuild(o.k,o.pid,o.m,o.cfg,o.displayName);modelState={...o,count:model.count};$('modelPaper').innerHTML=modelPreviewHtml(model,o.cfg);
   $('modelStatus').textContent=model.count+(model.kind==='actividades'?' actividades complementarias · ':' registros del mes · ')+model.person.name;
   $('modelError').textContent='';$('modelWordBtn').disabled=false;$('modelPdfBtn').disabled=false;
   return {model,cfg:o.cfg};
@@ -223,7 +227,7 @@ function openModelReport(kind='ministerial'){
 }
 function modelClose(){if($('modelDialog')?.open)$('modelDialog').close();modelState=null;if($('modelPaper'))$('modelPaper').innerHTML='';if($('modelOptions'))$('modelOptions').innerHTML=''}
 async function modelExport(type){
- const result=modelRefresh();if(!result)return;const {model,cfg}=result;try{localStorage.setItem(modelKey(model.kind),JSON.stringify(cfg))}catch{}
+ const result=modelRefresh();if(!result)return;const {model,cfg}=result;rememberModelName(modelState.pid,modelState.displayName);try{localStorage.setItem(modelKey(model.kind),JSON.stringify(cfg))}catch{}
  try{
   if(type==='word'){
    let logoBytes=null;
@@ -233,7 +237,12 @@ async function modelExport(type){
  }catch(e){$('modelError').textContent=e.message||'No se pudo exportar el informe.';notify('No se pudo exportar el informe.')}
 }
 function bindModelDialog(){
- $('modelOptions').addEventListener('input',modelRefresh);$('modelOptions').addEventListener('change',modelRefresh);
+ $('modelOptions').addEventListener('input',e=>{if(e.target.name==='modelName')rememberModelName($('modelOptions').elements.modelPastor.value,e.target.value);modelRefresh()});
+ $('modelOptions').addEventListener('change',modelRefresh);
+ // Inline edit: mirror the form without replacing the focused field, so typing is uninterrupted.
+ $('modelPaper').addEventListener('input',e=>{if(e.target.id!=='modelInlineName'||!modelState)return;const name=e.target.value,form=$('modelOptions');form.elements.modelName.value=name;modelState.displayName=name;$('modelStatus').textContent=modelState.count+' registros del mes · '+name;rememberModelName(form.elements.modelPastor.value,name);const ok=!!name.trim()&&form.checkValidity();$('modelWordBtn').disabled=!ok;$('modelPdfBtn').disabled=!ok;$('modelError').textContent=ok?'':'Escribe el nombre completo.'});
+ $('modelPaper').addEventListener('change',e=>{if(e.target.id==='modelInlineName'&&modelState){rememberModelName(modelState.pid,e.target.value)}});
+
  $('modelOptions').addEventListener('submit',e=>e.preventDefault());$('modelClose').onclick=modelClose;$('modelBack').onclick=modelClose;$('modelDialog').addEventListener('cancel',e=>{e.preventDefault();modelClose()});
  $('modelWordBtn').onclick=()=>modelExport('word');$('modelPdfBtn').onclick=()=>modelExport('pdf');
  $('modelReset').onclick=()=>{if(!modelState)return;const form=$('modelOptions'),k=form.elements.modelKind.value,pid=form.elements.modelPastor.value,m=form.elements.modelMonth.value;const name=form.elements.modelName.value;form.innerHTML=modelControls(k,modelDefaults(k),pid);form.elements.modelName.value=name;form.elements.modelMonth.value=periodOK(m)?m:reportMonth;modelRefresh()};

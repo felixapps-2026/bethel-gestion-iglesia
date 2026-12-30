@@ -68,3 +68,38 @@
 .model-signature-gap{margin-top:28pt!important;break-after:avoid;page-break-after:avoid}
 .model-activity-heading{margin:8pt 0 22pt!important}
 .model-control-note{font-size:12px;line-height:1.4;color:#53665b;margin:0}
+
+/* Nombre editable en la propia vista previa; las exportaciones llevan texto normal. */
+.model-inline-name{font:inherit;font-weight:400;color:#111;background:transparent;border:0;border-bottom:1px solid #222;border-radius:0;outline-offset:2px;padding:0 .2em;width:72%;max-width:calc(100% - 6em);min-width:8em;line-height:1.25}
+.model-inline-name:focus{background:#e8f3ff;border-bottom-color:#2b6792}
+
+/* Modelo de recibo con las etiquetas del comprobante proporcionado. */
+.receipt-model{border:1.5px solid #284961;border-radius:13px;padding:14px 17px 11px;color:#18364c;font-family:Arial,sans-serif}
+.receipt-model .receipt-head{grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid #b3c8d8;padding-bottom:6px;gap:8px}
+.receipt-model .receipt-head .print-copy{font-size:9px;color:#4c6878;text-align:right}
+.receipt-model .receipt-title{font-size:15px;margin:7px 0 8px;color:#18364c;letter-spacing:.035em}
+.receipt-model-fields{display:grid;gap:5px}
+.receipt-model-row{display:grid;gap:8px;min-width:0}
+.receipt-model-two{grid-template-columns:1fr 1fr}
+.receipt-model-date-row{grid-template-columns:1fr 1fr}
+.receipt-model-cell{display:flex;align-items:baseline;min-width:0;min-height:31px;border:1px solid #42647b;border-radius:7px;padding:6px 9px;background:#e5f2f9;color:#132d41;gap:7px;overflow-wrap:anywhere}
+.receipt-label{flex:none;font-size:12px;font-weight:600;color:#214d6c}
+.receipt-value{font-weight:500;font-size:13px;color:#172e40;min-width:0;flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
+.receipt-model-number .receipt-value,.receipt-model-amount .receipt-value{font-size:16px;font-weight:700}
+.receipt-model-date{padding:3px 9px;align-items:center}
+.receipt-date-parts{flex:1;display:grid;grid-template-columns:repeat(3,1fr);min-width:0;text-align:center}
+.receipt-date-parts>div{min-width:0;border-left:1px solid #8baabd;padding:1px 3px;display:flex;flex-direction:column;gap:1px}
+.receipt-date-parts>div:first-child{border-left:0}
+.receipt-date-parts small{font:inherit;font-size:10px;color:#35566a}
+.receipt-date-parts .receipt-value{font-size:13px;font-weight:600}
+.receipt-model-concept{display:block;line-height:1.5;min-height:61px;position:relative}
+.receipt-model-concept>.receipt-value{display:inline;padding-left:8px}
+.receipt-model-notes{font-size:11px;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.receipt-concept-rule{height:12px;border-bottom:1px solid #9bb6c8}
+.receipt-model-signs{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:11px;color:#214d6c;font-size:11px}
+.receipt-model-signs>div{display:flex;gap:6px;align-items:flex-end;min-width:0}
+.receipt-model-signs strong{flex:1;min-height:24px;border-bottom:1px solid #47647b;padding:0 3px 2px;font-size:12px;font-weight:500;color:#172e40;overflow-wrap:anywhere}
+.receipt-model .receipt-foot{margin-top:5px;color:#4f6576;font-size:9px}
+.receipt-model.voided{border-color:#a23b35}
+@media(max-width:700px){.receipt-model{padding:11px 9px}.receipt-model .receipt-title{font-size:13px}.receipt-model-cell{padding:5px 6px;gap:4px}.receipt-model-row{gap:5px}.receipt-label{font-size:10px}.receipt-value{font-size:11px}.receipt-model-date-row{grid-template-columns:1fr}.receipt-date-parts .receipt-value{font-size:12px}.receipt-model-signs{gap:10px}.receipt-model-number .receipt-value,.receipt-model-amount .receipt-value{font-size:13px}}
+@media print{#printArea .receipt-model{padding:9px 12px 8px;border:1px solid #284961;border-radius:9px;line-height:1.2;font-size:10px}#printArea .receipt-model .receipt-head{padding:0 0 4px}#printArea .receipt-model .receipt-logo{width:62px;height:40px}#printArea .receipt-model .receipt-title{margin:5px 0 6px;font-size:13px}#printArea .receipt-model-fields{gap:4px}#printArea .receipt-model-row{gap:7px}#printArea .receipt-model-date-row{grid-template-columns:1fr 1fr}#printArea .receipt-model-cell{min-height:24px;padding:4px 7px;gap:5px;border-radius:5px;background:#e5f2f9!important}#printArea .receipt-label{font-size:10px}#printArea .receipt-value{font-size:11px}#printArea .receipt-model-date{padding:2px 7px}#printArea .receipt-date-parts small{font-size:8px}#printArea .receipt-model-number .receipt-value,#printArea .receipt-model-amount .receipt-value{font-size:13px}#printArea .receipt-model-concept{min-height:46px}#printArea .receipt-concept-rule{height:8px}#printArea .receipt-model-signs{margin-top:6px;gap:20px;font-size:10px}#printArea .receipt-model-signs strong{min-height:20px;font-size:10px}#printArea .receipt-model .receipt-foot{margin-top:4px;font-size:8px}#printArea .receipt-model-notes{font-size:9px}}
