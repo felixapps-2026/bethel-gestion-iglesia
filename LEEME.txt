@@ -79,3 +79,9 @@ El nombre completo se puede escribir directamente en la vista previa del formula
 - Fondo verde claro para diezmos, azul claro para ofrendas y dorado claro para otros aportes. Símbolo Q en el campo de importe y más espacio del mes.
 - Informes pastorales: editar directamente textos y cuadros de la vista previa, agregar/quitar filas o actividades y restaurar contenido automático. Las ediciones son de la exportación Word/PDF; no alteran el registro pastoral. Los totales de visitas se recalculan.
 - Se conserva la base de datos y los permisos de acceso existentes.
+
+
+## Versión 2.9 — certificados eclesiásticos
+- Cinco modelos: bautismo, matrimonio religioso, discipulado, membresía y reconocimiento de servicio. Nombre de la iglesia, logo original de CEGIC, textos bíblicos editables, nombres del pastor y presidente, y sello opcional en el centro entre las firmas.
+- Vista previa, impresión/guardar PDF en carta horizontal y Word editable con logo y sello (Word usa un diseño simplificado, sin la fotografía de agua).
+- El administrador y secretario corresponsal pueden crear, editar y archivar/restaurar certificados. El presidente los consulta. Los sellos y certificados se conservan en el módulo privado de secretaría, sin alterar los registros de actividades, recibos ni los permisos de Firebase.
