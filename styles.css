@@ -41,3 +41,8 @@
 .member-suggestion:last-child{border-bottom:0}
 .member-suggestion:hover,.member-suggestion:focus-visible{background:#e9f2ed;outline:2px solid #236554;outline-offset:-2px}
 .member-suggestion small{font-size:12px;color:#52695c}
+
+.brand-logo{border-radius:15px}
+.role-entry{margin-bottom:18px}
+.role-entry h2{font-size:17px;margin:0 0 12px}
+.role-entry-buttons{display:flex;flex-wrap:wrap;gap:9px}

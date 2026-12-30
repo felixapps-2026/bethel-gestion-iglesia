@@ -1,4 +1,4 @@
-BETHEL · ADMINISTRACIÓN DE LA IGLESIA 2.3
+BETHEL · ADMINISTRACIÓN DE LA IGLESIA 2.4
 Iglesia Evangélica Centroamericana Bethel
 San Miguel Acatán, Huehuetenango
 Felix Apps
@@ -8,7 +8,7 @@ El sitio usa Firebase Authentication y Cloud Firestore.
 Cada usuario necesita un correo autorizado, su contraseña propia y verificar el correo.
 Primero el administrador crea su cuenta con el correo previamente autorizado.
 Después puede autorizar los demás correos desde Usuarios y permisos.
-No se comparten contraseñas. El presidente tiene un panel informativo; solo el administrador consulta el conjunto de informes pastorales; los pastores
+No se comparten contraseñas. El presidente consulta todos los registros e informes de la iglesia sin editar; los pastores
 registran sus actividades y consultan su propio informe; tesorería trabaja en las
 cajas y recibos; secretaría trabaja en correspondencia. El administrador accede a todo.
 
@@ -56,4 +56,8 @@ Realiza respaldos privados periódicos desde el administrador.
 CONFIGURACIÓN DEL MINISTERIO
 Las categorías se guardan en nube y pueden retirarse sin borrar las actividades históricas.
 Santa Cena se muestra como Cena del Señor, incluidos los registros previos.
-Desde Configuración o Usuarios, agrega hasta 100 identidades de pastores y obreros, luego autoriza su correo individual. Cada identidad cuenta con un módulo privado propio; solo el administrador consulta todos.
+Desde Configuración o Usuarios, agrega hasta 100 identidades de pastores y obreros, luego autoriza su correo individual. Cada identidad cuenta con un módulo privado propio; el administrador y el presidente consultan todos; el presidente es de solo lectura.
+
+El apartado Estadística queda reservado para el cargo Estadística. El administrador y presidente también pueden consultarlo.
+Los usuarios por cargo se autorizan desde Usuarios y permisos. El nombre completo es editable y no modifica la identidad pastoral asociada.
+Los datos guardados en Firebase permanecen al reinstalar o cambiar de dispositivo. Inicia sesión con la misma cuenta autorizada.

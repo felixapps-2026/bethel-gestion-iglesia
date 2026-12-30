@@ -6,7 +6,7 @@ service cloud.firestore {
     function permitted() { return verified() && exists(profilePath()) && get(profilePath()).data.active == true &&
       get(profilePath()).data.get('removed', false) == false &&
       ((get(profilePath()).data.role == 'admin' && get(profilePath()).data.get('primary', false) == true) ||
-       ((get(profilePath()).data.role == 'pastor' && validMinisterId(get(profilePath()).data.pastorId) || get(profilePath()).data.role in ['president','treasurer','secretary']))); }
+       ((get(profilePath()).data.role == 'pastor' && validMinisterId(get(profilePath()).data.pastorId) || get(profilePath()).data.role in ['president','treasurer','secretary','statistics']))); }
     function role() { return get(profilePath()).data.role; }
     function admin() { return permitted() && role() == 'admin'; }
     function president() { return permitted() && role() == 'president'; }
@@ -14,20 +14,20 @@ service cloud.firestore {
     function ownsPastor(m) { return pastor() && m == 'pastoral_' + get(profilePath()).data.pastorId; }
     function validMinisterId(pid) { return pid is string && (pid in ['felipe','wilfredo'] || pid.matches('^m_[a-f0-9]{32}$')); }
     function validPastoralModule(m) { return m in ['pastoral_felipe','pastoral_wilfredo','pastoral_unassigned'] || m.matches('^pastoral_m_[a-f0-9]{32}$'); }
-    function validModule(m) { return m in ['config','roster','finance','secretary'] || validPastoralModule(m); }
+    function validModule(m) { return m in ['config','roster','finance','secretary','statistics'] || validPastoralModule(m); }
     function registeredMinister(pid) {
       return validMinisterId(pid) && (pid in ['felipe','wilfredo'] ||
         (exists(/databases/$(database)/documents/bethelData/config) &&
         pid in get(/databases/$(database)/documents/bethelData/config).data.payload.settings.get('ministers', {})));
     }
     function canRead(m) {
-      return permitted() && validModule(m) && (admin() || m == 'config' ||
+      return permitted() && validModule(m) && (admin() || president() || m == 'config' ||
         (pastor() && (m == 'roster' || ownsPastor(m))) ||
-        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m == 'secretary'));
+        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m == 'secretary') || (role() == 'statistics' && m == 'statistics'));
     }
     function canWrite(m) {
       return permitted() && validModule(m) && (admin() || ownsPastor(m) ||
-        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m == 'secretary'));
+        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m == 'secretary') || (role() == 'statistics' && m == 'statistics'));
     }
     function validPayload(m) {
       let p = request.resource.data.payload;
@@ -38,6 +38,7 @@ service cloud.firestore {
          (m == 'roster' && p.keys().hasOnly(['members','places']) && p.members is list && p.places is list) ||
          (m == 'finance' && p.keys().hasOnly(['receipts','cashEntries','cashCloses','logoAssets','nextNumber']) && p.receipts is list && p.cashEntries is list && p.cashCloses is list && p.logoAssets is map && p.nextNumber is int) ||
          (m == 'secretary' && p.keys().hasOnly(['letters']) && p.letters is list) ||
+         (m == 'statistics' && p.keys().hasOnly(['entries']) && p.entries is list) ||
          (validPastoralModule(m) && p.keys().hasOnly(['activities']) && p.activities is list));
     }
     match /bethelData/{module} {
@@ -49,7 +50,7 @@ service cloud.firestore {
     }
     function validProfile(p) {
       return p.keys().hasOnly(['name','role','pastorId','active','removed']) && p.name is string && p.name.size() > 0 && p.name.size() <= 150 &&
-        p.active is bool && p.get('removed',false) is bool && (!p.get('removed',false) || !p.active) && p.role in ['pastor','president','treasurer','secretary'] &&
+        p.active is bool && p.get('removed',false) is bool && (!p.get('removed',false) || !p.active) && p.role in ['pastor','president','treasurer','secretary','statistics'] &&
         ((p.role == 'pastor' && registeredMinister(p.pastorId)) || (p.role != 'pastor' && p.pastorId == ''));
     }
     match /bethelUsers/{email} {
@@ -64,7 +65,7 @@ service cloud.firestore {
     }
     match /bethelAudit/{entry} {
       allow read: if admin();
-      allow create: if permitted() && request.resource.data.keys().hasOnly(['actor','actorName','modules','at']) &&
+      allow create: if permitted() && role() != 'president' && request.resource.data.keys().hasOnly(['actor','actorName','modules','at']) &&
         request.resource.data.actor == request.auth.uid && request.resource.data.actorName == get(profilePath()).data.name &&
         request.resource.data.modules is list && request.resource.data.modules.size() > 0 && request.resource.data.modules.size() <= 110 &&
         request.resource.data.at == request.time;
