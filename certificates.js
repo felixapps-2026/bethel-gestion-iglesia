@@ -21,9 +21,9 @@ function certMembershipOptions(k){return options(Object.entries(CERT_MEMBERSHIP_
 const certModelSpec=r=>r.certKind==='membership'?{...CERT_MODELS.membership,...CERT_MEMBERSHIP_STYLES[certMembershipKey(r.membershipStyle)],label:'Membresía'}:CERT_MODELS[r.certKind];
 const certMembershipCaption=r=>r.certKind==='membership'&&certMembershipKey(r.membershipStyle)!=='general'?' · '+CERT_MEMBERSHIP_STYLES[certMembershipKey(r.membershipStyle)].label.split(' · ')[0]:'';
 function certBody(r){const old='Por haber celebrado su unión matrimonial en ceremonia religiosa ante Dios y la congregación.';return r.certKind==='marriage'&&r.body===old?CERT_MODELS.marriage.body:r.body}
-const CERT_LOGO='cegic-logo.png?v=3.3.0';
+const CERT_LOGO='cegic-logo.png?v=3.4.0';
 const CERT_BACKGROUNDS={baptism:'certificate-water.jpg',marriage:'certificate-marriage.jpg',discipleship:'certificate-discipleship.jpg',membership:'certificate-membership.jpg',service:'certificate-service.jpg'};
-const defaultCertBackground=(k,style='general')=>(k==='membership'?CERT_MEMBERSHIP_STYLES[certMembershipKey(style)].background:CERT_BACKGROUNDS[k])+'?v=3.3.0';
+const defaultCertBackground=(k,style='general')=>(k==='membership'?CERT_MEMBERSHIP_STYLES[certMembershipKey(style)].background:CERT_BACKGROUNDS[k])+'?v=3.4.0';
 const CERT_LEGACY_VERSES={baptism:'Así también nosotros andemos en novedad de vida.',marriage:'Por tanto, lo que Dios juntó, no lo aparte el hombre.'};
 const stripCertQuotes=s=>String(s??'').trim().replace(/^["“”«»]+|["“”«»]+$/g,'').trim();
 function certVerse(r){const v=stripCertQuotes(r.verse);return CERT_LEGACY_VERSES[r.certKind]===v&&r.verseRef===CERT_MODELS[r.certKind]?.reference?CERT_MODELS[r.certKind].verse:v}

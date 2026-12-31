@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#173c37">
 <title>Bethel · Administración de la iglesia</title>
-<link rel="manifest" href="manifest.json?v=3.3.0"><link rel="icon" href="icon-192-rounded.png"><link rel="apple-touch-icon" href="icon-192-rounded.png">
-<script src="themes.js?v=3.3.0"></script>
-<link rel="stylesheet" href="styles.css?v=3.3.0">
+<link rel="manifest" href="manifest.json?v=3.4.0"><link rel="icon" href="icon-192-rounded.png"><link rel="apple-touch-icon" href="icon-192-rounded.png">
+<script src="themes.js?v=3.4.0"></script>
+<link rel="stylesheet" href="styles.css?v=3.4.0">
 </head>
 <body>
 <div id="loginPanel" class="auth-page hidden"></div>
@@ -28,7 +28,7 @@
     <button class="nav-link" data-view="settings"><span class="nav-icon">⚙</span> Configuración</button>
   </nav>
   <button class="theme-switch" id="themeButton" type="button"><span class="theme-switch-dot" aria-hidden="true"></span><span>Temas de color<small id="activeThemeName">Verde Bethel</small></span><span class="theme-switch-chevron" aria-hidden="true">›</span></button>
-  <div class="side-bottom"><div class="privacy-dot"></div><div><span id="modeLabel">Datos en este dispositivo</span><small>Versión 3.3 · Felix Apps</small></div></div>
+  <div class="side-bottom"><div class="privacy-dot"></div><div><span id="modeLabel">Datos en este dispositivo</span><small>Versión 3.4 · Felix Apps</small></div></div>
 </aside>
 <main class="main" id="main">
   <header class="topbar"><button id="menuBtn" class="icon-btn menu-btn" aria-label="Abrir menú">☰</button><div class="breadcrumb"><span>Bethel</span><span class="slash">/</span><strong id="crumb">Inicio</strong></div><div class="top-date" id="todayLabel"></div><span class="session-info" id="sessionInfo"></span><button id="logoutBtn" class="secondary hidden">Cerrar sesión</button><button id="installBtn" class="secondary hidden">Instalar</button></header>
@@ -36,7 +36,8 @@
 </main>
 </div>
 <div id="navScrim" class="nav-scrim"></div>
-<dialog id="themeDialog" class="theme-dialog" aria-labelledby="themeTitle"><div class="dialog-head"><div><h2 id="themeTitle">Temas de color</h2><p>Elige la apariencia de Bethel.</p></div><button id="themeClose" type="button" class="icon-btn" aria-label="Cerrar">×</button></div><div id="themeChoices" class="theme-choices"></div><p id="themeStatus" class="theme-status" role="status" aria-live="polite"></p><div class="dialog-actions"><button id="themeDone" class="primary" type="button">Listo</button></div></dialog>
+<dialog id="themeDialog" class="theme-dialog" aria-labelledby="themeTitle"><div class="dialog-head"><div><h2 id="themeTitle">Temas de color</h2><p>Elige la apariencia de Bethel.</p></div><button id="themeClose" type="button" class="icon-btn" aria-label="Cerrar">×</button></div><div class="theme-toolbar"><button id="newTheme" class="primary" type="button">Crear tema personalizado</button><button id="editTheme" class="secondary" type="button" hidden>Editar tema</button><button id="deleteTheme" class="secondary danger-btn" type="button" hidden>Eliminar tema</button></div>
+<section class="custom-theme-editor" id="customThemeEditor" hidden><h3 id="customThemeHeading">Crear tema personalizado</h3><form id="customThemeForm"><label class="custom-theme-name" for="customThemeName">Nombre del tema<input id="customThemeName" maxlength="36" placeholder="Ej. Mi tema favorito" required></label><div class="custom-theme-layout"><div class="custom-theme-colors"><label for="customTheme-sidebar"><span>Menú lateral<small id="customThemeHex-sidebar"></small></span><input type="color" id="customTheme-sidebar" value="#12302d"></label><label for="customTheme-primary"><span>Botones y detalles<small id="customThemeHex-primary"></small></span><input type="color" id="customTheme-primary" value="#226452"></label><label for="customTheme-bg"><span>Fondo de la aplicación<small id="customThemeHex-bg"></small></span><input type="color" id="customTheme-bg" value="#f5f6f2"></label></div><div class="custom-theme-preview"><label>Vista previa</label><div id="customThemeSample"></div><small id="customThemeContrast"></small></div></div><div class="custom-theme-actions"><button id="cancelCustomTheme" type="button" class="secondary">Cancelar</button><button type="submit" class="primary">Guardar y aplicar</button></div></form></section><p id="themeStatus" class="theme-status" role="status" aria-live="polite"></p><div id="themeChoices" class="theme-choices"></div><div class="dialog-actions"><button id="themeDone" class="primary" type="button">Listo</button></div></dialog>
 <dialog id="editor" aria-labelledby="dialogTitle"><div class="dialog-head"><div><h2 id="dialogTitle"></h2><p id="dialogSubtitle"></p></div><button class="icon-btn" id="closeEditor" aria-label="Cerrar">×</button></div><form id="editorForm" autocomplete="off"><div id="editorFields"></div><p class="error" id="formError" role="alert"></p><div class="dialog-actions"><button type="button" id="cancelEditor" class="secondary">Cancelar</button><button type="submit" class="primary" id="saveEditor">Guardar</button></div></form></dialog>
 <dialog id="previewDialog" class="preview-dialog" aria-labelledby="previewTitle"><div class="dialog-head"><div><h2 id="previewTitle">Vista previa</h2><p>Revisa el documento antes de imprimirlo.</p></div><button class="icon-btn" id="closePreview" aria-label="Cerrar">×</button></div><div id="previewContent" class="preview-body"></div><div class="dialog-actions"><button class="secondary" id="previewBack">Cerrar</button><button class="primary" id="printButton">Imprimir / Guardar PDF</button></div></dialog>
 <dialog id="modelDialog" class="model-dialog" aria-labelledby="modelDialogTitle">
@@ -47,7 +48,7 @@
 <style id="modelPrintStyle"></style>
 <div id="toast" role="status" aria-live="polite"></div><div id="printArea" aria-hidden="true"></div>
 <script src="firebase-config.js" defer></script>
-<script src="pastoral-models.js?v=3.3.0" defer></script>
-<script src="certificates.js?v=3.3.0" defer></script>
-<script src="app.js?v=3.3.0" defer></script>
+<script src="pastoral-models.js?v=3.4.0" defer></script>
+<script src="certificates.js?v=3.4.0" defer></script>
+<script src="app.js?v=3.4.0" defer></script>
 </body></html>
