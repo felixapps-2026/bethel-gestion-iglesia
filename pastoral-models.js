@@ -126,7 +126,7 @@ function modelBuild(k,pid,m,cfg,displayName=''){
    const cells=rows.map((r,i)=>[i+1+'.',r.name,r.place,r.count,'']);
    for(let i=0;i<cfg.blank;i++)cells.push([rows.length+i+1+'.','','','','']);
    if(!cells.length)cells.push(['','Sin visitas registradas','','','']);
-   cells.push(['','Total','','',sum]);
+   cells.push(['','','','',sum]);
    table(['No.','Nombres','Lugar','Visitas','Total'],cells,{numeric:[0,3,4],total:true});
    if(idx===parts.length-1)para('Total de visitas realizadas durante el mes de '+monthLabel+': '+total,{bold:true,signature:true});
   });
