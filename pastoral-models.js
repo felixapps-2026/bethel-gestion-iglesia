@@ -94,6 +94,12 @@ function modelVisitRows(acts){
  }
  return Object.fromEntries(Object.entries(out).map(([k,v])=>[k,[...v.values()]]))
 }
+// The default is a bare quantity; the optional suffix is chosen separately for each report line.
+function modelActivityQuantity(n,withTimes=false){return String(n)+(withTimes?(Number(n)===1?' vez':' veces'):'')}
+function modelToggleActivityTimes(value){
+ const match=String(value??'').match(/^(.*(?:—|–|-+)[ \t]*)(\d+)(?:[ \t]+(vez|veces))?[ \t]*$/i);
+ return match?match[1]+modelActivityQuantity(match[2],!match[3]):null
+}
 function modelBuild(k,pid,m,cfg,displayName=''){
  if(!canRead('pastoral')||!periodOK(m)||!pastorChoices().some(x=>x[0]===pid))throw Error('Selecciona un pastor u obrero y un mes válidos.');
  const acts=listPastoral(data,pid,m),person=modelPerson(pid);if(displayName)person.name=text(displayName,150);const monthLabel=monthlyLabel(m),upper=monthLabel.toLocaleUpperCase('es'),blocks=[];
@@ -106,6 +112,7 @@ function modelBuild(k,pid,m,cfg,displayName=''){
   const values=MODEL_TYPES.map(()=>0);
   for(const a of acts){const idx=modelCategory(a);if(idx<0)continue;values[idx]+=MODEL_TYPES[idx][2]&&a.people!==null&&a.people!==undefined?Number(a.people)||0:1}
   const rows=MODEL_TYPES.map((x,i)=>[String(i+1)+'.',x[0],values[i]||'']);
+  rows.push([String(MODEL_TYPES.length+1)+'.','Otros','']);
   table(['No.','Actividad ministerial','Cantidad'],rows,{numeric:[0,2],compact:true,fixedCategories:true});
   para('Firma pastor u obrero: ____________________________________',{signature:true,signatureGap:true});
   para('Cumple tu ministerio · 2 Timoteo 4:5',{center:true,italic:true});
@@ -130,7 +137,7 @@ function modelBuild(k,pid,m,cfg,displayName=''){
    const type=text(a.type,55)||'Actividad sin especificar',key=norm(type).trim();
    const o=groups.get(key)||{type,n:0};o.n++;groups.set(key,o);
   }
-  let i=0;for(const r of groups.values())para(++i+'.  '+r.type+' — '+r.n+(r.n===1?' vez':' veces'),{list:true});
+  let i=0;for(const r of groups.values())para(++i+'.  '+r.type+' — '+modelActivityQuantity(r.n),{list:true});
   if(!groups.size)para('No hay actividades complementarias registradas para este mes.');
  }
  return {kind:k,person,month:m,blocks,count:k==='actividades'?acts.filter(complementaryActivity).length:k==='ministerial'?acts.filter(a=>!complementaryActivity(a)).length:acts.length};
@@ -151,13 +158,13 @@ function modelMarkup(model,cfg,editable=false){
   if(b.kind==='break')return '<div class="model-page-break" aria-hidden="true"></div>';
   if(b.kind==='ministerialHeader')return ministerialHeaderMarkup(b,editable);
   if(b.kind==='p'){const classes=['model-p',b.heading?'model-heading':'',b.center?'model-center':'',b.bold?'model-bold':'',b.italic?'model-italic':'',b.signature?'model-signature':'',b.signatureGap?'model-signature-gap':'',b.activityHeading?'model-activity-heading':'',b.list?'model-list':''].filter(Boolean).join(' ');const canEdit=editable&&!b.signature&&!b.italic;return '<p class="'+classes+'"'+(canEdit?modelEditAttrs(bi,'text'):'')+'>'+esc(b.text).replace(/\n/g,'<br>')+'</p>'}
-  const row=(r,head=false,last=false,ri=-1)=>'<tr'+(last?' class="model-total"':'')+'>'+r.map((v,i)=>{const tag=head?'th':'td',canEdit=editable&&!head&&!last&&(!b.total||i!==4)&&(!b.fixedCategories||i===2);return '<'+tag+' class="'+((b.numeric||[]).includes(i)?'model-num':'')+'"'+(canEdit?modelEditAttrs(bi,'cell',ri,i):'')+'>'+esc(v).replace(/\n/g,'<br>')+'</'+tag+'>'}).join('')+'</tr>';
+  const row=(r,head=false,last=false,ri=-1)=>'<tr'+(last?' class="model-total"':'')+'>'+r.map((v,i)=>{const tag=head?'th':'td',canEdit=editable&&!head&&!last&&(!b.total||i!==4)&&(!b.fixedCategories||(i===2&&ri<MODEL_TYPES.length));return '<'+tag+' class="'+((b.numeric||[]).includes(i)?'model-num':'')+'"'+(canEdit?modelEditAttrs(bi,'cell',ri,i):'')+'>'+esc(v).replace(/\n/g,'<br>')+'</'+tag+'>'}).join('')+'</tr>';
   return (editable&&!b.fixedCategories?modelTableTools(bi):'')+'<table class="model-table" style="width:'+cfg.tableWidth+'%;margin-left:'+(cfg.align==='left'?'0':'auto')+';margin-right:'+(cfg.align==='right'?'0':'auto')+'"><colgroup>'+cols.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead>'+row(b.headers,true)+'</thead><tbody>'+b.rows.map((r,i)=>row(r,false,b.total&&i===b.rows.length-1,i)).join('')+'</tbody></table>';
  }).join('')
 }
 function modelStyle(cfg){return '--model-font:'+cfg.font+'pt;--model-padding:'+cfg.padding+'mm;--model-border:'+cfg.border+'pt;--model-shade:#'+modelHeaderShade(cfg)+';--model-list-gap:'+cfg.listSpacing+'pt'}
 function modelPreviewHtml(model,cfg){
- const [w,h]=reportDimensions(cfg),parts=[[]];for(const [i,b] of model.blocks.entries()){if(b.kind==='break')parts.push([]);else parts[parts.length-1].push({...b,editIndex:i})}return parts.map(blocks=>'<article class="model-paper" style="width:'+w+'cm;min-height:'+h+'cm;padding:'+cfg.top+'cm '+cfg.right+'cm '+cfg.bottom+'cm '+cfg.left+'cm;'+modelStyle(cfg)+'">'+(model.kind==='actividades'?'<div class="model-edit-tools"><button type="button" data-model-action="addActivity">+ Agregar actividad</button><button type="button" data-model-action="removeActivity">Quitar actividad seleccionada</button></div>':'')+modelMarkup({...model,blocks},cfg,true)+'</article>').join('')
+ const [w,h]=reportDimensions(cfg),parts=[[]];for(const [i,b] of model.blocks.entries()){if(b.kind==='break')parts.push([]);else parts[parts.length-1].push({...b,editIndex:i})}return parts.map(blocks=>'<article class="model-paper" style="width:'+w+'cm;min-height:'+h+'cm;padding:'+cfg.top+'cm '+cfg.right+'cm '+cfg.bottom+'cm '+cfg.left+'cm;'+modelStyle(cfg)+'">'+(model.kind==='actividades'?'<div class="model-edit-tools"><button type="button" data-model-action="addActivity">+ Agregar actividad</button><button type="button" data-model-action="toggleActivityTimes" title="Selecciona una línea para cambiar su unidad">Con/sin vez o veces</button><button type="button" data-model-action="removeActivity">Quitar actividad seleccionada</button></div>':'')+modelMarkup({...model,blocks},cfg,true)+'</article>').join('')
 }
 function modelWord(model,cfg,logoBytes=null){
  const [w,h]=reportDimensions(cfg),tw=cm=>Math.round(cm*1440/2.54),avail=tw(w-cfg.left-cfg.right),width=Math.round(avail*cfg.tableWidth/100),cols=reportColWidths(cfg).map(p=>Math.floor(width*p/100));cols[cols.length-1]+=width-cols.reduce((a,b)=>a+b,0);
@@ -201,7 +208,7 @@ function modelControls(k,cfg,pid){
  const num=(label,name,v,min,max,step)=>'<label class="model-control">'+esc(label)+'<input type="number" name="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" required></label>';
  const paper=select('Papel','paper',[['letter','Carta'],['a4','A4']],cfg.paper)+select('Orientación','orientation',[['portrait','Vertical'],['landscape','Horizontal']],cfg.orientation);
  const margin=select('Márgenes','preset',[['normal','Normal (2.54 cm)'],['narrow','Estrecho (1.27 cm)'],['wide','Ancho (3.18 cm)'],['custom','Personalizado']],cfg.preset)+'<div class="model-four" id="modelMargins">'+['top','right','bottom','left'].map((n,i)=>num(['Superior','Derecho','Inferior','Izquierdo'][i]+' (cm)',n,cfg[n],.5,6,.01)).join('')+'</div>';
- const table=k==='actividades'?'<p class="model-control-note">Solo actividades complementarias, agrupadas por tipo y cantidad.</p>'+num('Espacio entre actividades (pt)','listSpacing',cfg.listSpacing,3,36,1):
+ const table=k==='actividades'?'<p class="model-control-note">Solo actividades complementarias. Selecciona una línea y usa «Con/sin vez o veces» para cambiar la unidad.</p>'+num('Espacio entre actividades (pt)','listSpacing',cfg.listSpacing,3,36,1):
  '<details open class="model-disclosure"><summary>Personalizar cuadros</summary>'+num('Ancho del cuadro (%)','tableWidth',cfg.tableWidth,65,100,1)+select('Alineación','align',[['left','Izquierda'],['center','Centro'],['right','Derecha']],cfg.align)+num('Espacio interno de celdas (mm)','padding',cfg.padding,.5,4,.1)+num('Grosor de borde (pt)','border',cfg.border,.25,2,.25)+select('Fondo del encabezado','shade',[['white','Blanco'],['gray','Gris claro'],['green','Verde claro']],cfg.shade)+(k==='visitas'?num('Filas vacías adicionales','blank',cfg.blank,0,30,1):'')+'<div class="model-columns"><span>Ancho relativo de columnas</span>'+cfg.cols.map((v,i)=>num((k==='visitas'?['No.','Nombres','Lugar','Visitas','Total']:['No.','Actividad','Cantidad'])[i],'col'+i,v,4,90,1)).join('')+'</div></details>';
  return select('Modelo','modelKind',Object.entries(MODEL_NAMES),k)+select('Pastor u obrero','modelPastor',choices,pid)+'<label class="model-control">Nombre completo en el informe<input name="modelName" type="text" maxlength="150" required value="'+esc(modelNameFor(pid))+'"></label><label class="model-control">Mes informado<input type="month" name="modelMonth" value="'+esc(reportMonth)+'" required></label>'+paper+margin+num('Tamaño de letra (pt)','font',cfg.font,9,16,1)+table;
 }
@@ -233,7 +240,7 @@ function modelReportEdit(e){
  const bi=Number(el.dataset.block),ri=Number(el.dataset.row),ci=Number(el.dataset.col),b=model.blocks[bi];if(!b)return;modelSelection={bi,ri};
  const value=String(el.innerText??el.textContent??'').slice(0,3000);
  if(el.dataset.modelEdit==='text'&&b.kind==='p')b.text=value;
- if(el.dataset.modelEdit==='cell'&&b.kind==='table'&&b.rows[ri]&&(!b.fixedCategories||ci===2)){b.rows[ri][ci]=value;if(model.kind==='visitas'&&ci===3){updateModelVisitTotals(model);const table=el.closest('table');const total=table?.querySelector('.model-total td:last-child');if(total)total.textContent=b.rows.at(-1)[4];const final=$('modelPaper').querySelector('.model-signature');if(final)final.textContent=model.blocks.find(x=>x.signature)?.text||''}}
+ if(el.dataset.modelEdit==='cell'&&b.kind==='table'&&b.rows[ri]&&(!b.fixedCategories||(ci===2&&ri<MODEL_TYPES.length))){b.rows[ri][ci]=value;if(model.kind==='visitas'&&ci===3){updateModelVisitTotals(model);const table=el.closest('table');const total=table?.querySelector('.model-total td:last-child');if(total)total.textContent=b.rows.at(-1)[4];const final=$('modelPaper').querySelector('.model-signature');if(final)final.textContent=model.blocks.find(x=>x.signature)?.text||''}}
  $('modelContentStatus').textContent='Contenido editado · los cambios se aplican a Word y PDF.';
 }
 function modelReportAction(e){
@@ -241,7 +248,12 @@ function modelReportAction(e){
  const action=btn.dataset.modelAction,bi=Number(btn.dataset.block),model=ensureModelDraft();if(!model)return;const b=model.blocks[bi];
  if(action==='addRow'&&b?.kind==='table'&&!b.fixedCategories){const count=b.rows.length-(b.total?1:0),row=Array(b.headers.length).fill('');row[0]=String(count+1)+'.';b.rows.splice(count,0,row)}
  else if(action==='removeRow'&&b?.kind==='table'&&!b.fixedCategories){const n=b.rows.length-(b.total?1:0);if(n<=0)return;const ri=modelSelection?.bi===bi?modelSelection.ri:-1;if(ri<0||ri>=n)return notify('Selecciona primero una celda de la fila a quitar.');if(!confirm('¿Quitar la fila seleccionada de este informe?'))return;b.rows.splice(ri,1)}
- else if(action==='addActivity'&&model.kind==='actividades'){const rows=model.blocks.filter(x=>x.list);if(!rows.length)model.blocks=model.blocks.filter(x=>x.heading||x.text.startsWith('Nombre:'));model.blocks.push({kind:'p',text:(rows.length+1)+'.  Nueva actividad — 1 vez',list:true})}
+ else if(action==='addActivity'&&model.kind==='actividades'){const rows=model.blocks.filter(x=>x.list);if(!rows.length)model.blocks=model.blocks.filter(x=>x.heading||x.text.startsWith('Nombre:'));model.blocks.push({kind:'p',text:(rows.length+1)+'.  Nueva actividad — 1',list:true})}
+ else if(action==='toggleActivityTimes'&&model.kind==='actividades'){
+  const line=model.blocks[modelSelection?.bi];if(!line?.list)return notify('Selecciona primero la línea de la actividad.');
+  const updated=modelToggleActivityTimes(line.text);if(updated===null)return notify('La línea debe terminar en una cantidad, por ejemplo: — 1.');
+  line.text=updated;
+ }
  else if(action==='removeActivity'&&model.kind==='actividades'){const selected=modelSelection?.bi;if(!model.blocks[selected]?.list)return notify('Selecciona primero la actividad a quitar.');if(!confirm('¿Quitar esta actividad del informe?'))return;model.blocks.splice(selected,1);let i=0;for(const line of model.blocks.filter(x=>x.list))line.text=(++i)+'.  '+line.text.replace(/^\d+\.\s*/, '');if(!model.blocks.some(x=>x.list))model.blocks.push({kind:'p',text:'No hay actividades complementarias registradas para este mes.'})}
  else return;
  modelSelection=null;modelRefresh()
