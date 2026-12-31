@@ -4,14 +4,26 @@
 // certificate records and private seal assets appearing in the correspondence UI.
 const CERT_MODELS={
  baptism:{label:'Bautismo',title:'Certificado de bautismo',color:'#234f77',paper:'#f5faff',body:'Por haber recibido el bautismo en agua, dando testimonio público de su fe en Jesucristo como su Señor y Salvador personal.',verse:'Así también nosotros andemos en vida nueva.',reference:'Romanos 6:4'},
- marriage:{label:'Matrimonio',title:'Certificado de matrimonio',color:'#8b6531',paper:'#fffcf3',body:'Por haber celebrado su unión matrimonial en ceremonia religiosa ante Dios y la congregación.',verse:'Por tanto, lo que Dios juntó, no lo separe el hombre.',reference:'Marcos 10:9'},
+ marriage:{label:'Matrimonio',title:'Certificado de matrimonio',color:'#8b6531',paper:'#fffcf3',body:'Por haber celebrado su unión matrimonial en ceremonia religiosa ante Dios y la iglesia.',verse:'Por tanto, lo que Dios juntó, no lo separe el hombre.',reference:'Marcos 10:9'},
  discipleship:{label:'Discipulado',title:'Certificado de discipulado',color:'#315e50',paper:'#f3f8f4',body:'Por haber completado satisfactoriamente el proceso de formación y discipulado cristiano, creciendo en el conocimiento de la Palabra de Dios.',verse:'Si vosotros permaneciereis en mi palabra, seréis verdaderamente mis discípulos.',reference:'Juan 8:31'},
  membership:{label:'Membresía',title:'Certificado de membresía',color:'#514477',paper:'#f8f5fc',body:'Por haber sido recibido(a) como miembro de esta iglesia, participando de la comunión, la edificación y el servicio de la congregación.',verse:'Vosotros, pues, sois el cuerpo de Cristo, y miembros cada uno en particular.',reference:'1 Corintios 12:27'},
  service:{label:'Reconocimiento de servicio',title:'Reconocimiento de servicio',color:'#805229',paper:'#fdf7ee',body:'En gratitud por su dedicación, fidelidad y valioso servicio a la obra del Señor y a nuestra iglesia.',verse:'Vuestro trabajo en el Señor no es en vano.',reference:'1 Corintios 15:58'}
 };
-const CERT_LOGO='cegic-logo.png?v=3.2.0';
+const CERT_MEMBERSHIP_STYLES={
+ general:{label:'General · Morado',color:'#514477',paper:'#f8f5fc',background:'certificate-membership.jpg'},
+ varonil:{label:'Varonil · Azul marino',color:'#244c75',paper:'#f3f7fc',background:'certificate-membership-varonil.jpg'},
+ juvenil:{label:'Juvenil · Verde esmeralda',color:'#246753',paper:'#f2faf6',background:'certificate-membership-juvenil.jpg'},
+ damas:{label:'Damas · Rosa vino',color:'#8b4161',paper:'#fdf4f7',background:'certificate-membership-damas.jpg'}
+};
+let membershipSelection='general';
+const certMembershipKey=k=>Object.hasOwn(CERT_MEMBERSHIP_STYLES,k)?k:'general';
+function certMembershipOptions(k){return options(Object.entries(CERT_MEMBERSHIP_STYLES).map(([id,p])=>[id,p.label]),certMembershipKey(k))}
+const certModelSpec=r=>r.certKind==='membership'?{...CERT_MODELS.membership,...CERT_MEMBERSHIP_STYLES[certMembershipKey(r.membershipStyle)],label:'Membresía'}:CERT_MODELS[r.certKind];
+const certMembershipCaption=r=>r.certKind==='membership'&&certMembershipKey(r.membershipStyle)!=='general'?' · '+CERT_MEMBERSHIP_STYLES[certMembershipKey(r.membershipStyle)].label.split(' · ')[0]:'';
+function certBody(r){const old='Por haber celebrado su unión matrimonial en ceremonia religiosa ante Dios y la congregación.';return r.certKind==='marriage'&&r.body===old?CERT_MODELS.marriage.body:r.body}
+const CERT_LOGO='cegic-logo.png?v=3.3.0';
 const CERT_BACKGROUNDS={baptism:'certificate-water.jpg',marriage:'certificate-marriage.jpg',discipleship:'certificate-discipleship.jpg',membership:'certificate-membership.jpg',service:'certificate-service.jpg'};
-const defaultCertBackground=k=>CERT_BACKGROUNDS[k]+'?v=3.2.0';
+const defaultCertBackground=(k,style='general')=>(k==='membership'?CERT_MEMBERSHIP_STYLES[certMembershipKey(style)].background:CERT_BACKGROUNDS[k])+'?v=3.3.0';
 const CERT_LEGACY_VERSES={baptism:'Así también nosotros andemos en novedad de vida.',marriage:'Por tanto, lo que Dios juntó, no lo aparte el hombre.'};
 const stripCertQuotes=s=>String(s??'').trim().replace(/^["“”«»]+|["“”«»]+$/g,'').trim();
 function certVerse(r){const v=stripCertQuotes(r.verse);return CERT_LEGACY_VERSES[r.certKind]===v&&r.verseRef===CERT_MODELS[r.certKind]?.reference?CERT_MODELS[r.certKind].verse:v}
@@ -53,8 +65,9 @@ const certSealSource=(key,d=data)=>certificateSeals(d).find(x=>x.id===key&&valid
 const certificateBackgrounds=d=>d.letters.filter(l=>l.recordType==='certificateBackground');
 const validCertBackground=src=>typeof src==='string'&&src.length<115000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
 const certCustomBackground=(key,d=data)=>certificateBackgrounds(d).find(x=>x.id===key&&validCertBackground(x.backgroundImage))?.backgroundImage||'';
-function certThemeId(kind,d=data){const theme=d.letters.find(x=>x.recordType==='certificateTheme'&&x.certKind===kind);return theme&&certCustomBackground(theme.backgroundId,d)?theme.backgroundId:''}
-const certBackgroundSource=(r,d=data)=>certCustomBackground(r.backgroundId,d)||defaultCertBackground(r.certKind);
+function certThemeRecordId(kind,style='general'){return 'certificate-theme-'+kind+(kind==='membership'&&certMembershipKey(style)!=='general'?'-'+certMembershipKey(style):'')}
+function certThemeId(kind,d=data,style='general'){const theme=d.letters.find(x=>x.recordType==='certificateTheme'&&x.id===certThemeRecordId(kind,style));return theme&&certCustomBackground(theme.backgroundId,d)?theme.backgroundId:''}
+const certBackgroundSource=(r,d=data)=>certCustomBackground(r.backgroundId,d)||defaultCertBackground(r.certKind,r.membershipStyle);
 function storeCertBackground(d,src){
  if(!validCertBackground(src))throw Error('La imagen de fondo no es válida.');
  const key='certificate-background-'+logoKey(src);let asset=certificateBackgrounds(d).find(x=>x.id===key);
@@ -62,9 +75,9 @@ function storeCertBackground(d,src){
  if(!asset)d.letters.push({id:key,number:'BET-FONDO-'+logoKey(src),recordType:'certificateBackground',kind:'Constancia',direction:'outgoing',subject:'Fondo de certificado',recipient:'Fondo de certificado',body:'Imagen privada del fondo',backgroundImage:src,status:'archived',date:today(),created:new Date().toISOString(),createdBy:actorName()});
  return key
 }
-function setCertTheme(d,k,backgroundId){
+function setCertTheme(d,k,backgroundId,style='general'){
  if(!isCertKind(k)||backgroundId&&!certCustomBackground(backgroundId,d))throw Error('Fondo no encontrado.');
- const themeId='certificate-theme-'+k,now=new Date().toISOString(),old=d.letters.find(x=>x.id===themeId),theme={id:themeId,number:'BET-MODELO-'+k,recordType:'certificateTheme',certKind:k,kind:'Constancia',direction:'outgoing',subject:'Fondo de '+CERT_MODELS[k].label,recipient:'Modelo de certificado',body:'Preferencia de imagen de fondo',backgroundId,status:'archived',date:today(),created:old?.created||now,updated:now,createdBy:old?.createdBy||actorName()};
+ const themeId=certThemeRecordId(k,style),now=new Date().toISOString(),old=d.letters.find(x=>x.id===themeId),theme={id:themeId,number:'BET-MODELO-'+k+(k==='membership'&&certMembershipKey(style)!=='general'?'-'+certMembershipKey(style):''),recordType:'certificateTheme',certKind:k,...(k==='membership'?{membershipStyle:certMembershipKey(style)}:{}),kind:'Constancia',direction:'outgoing',subject:'Fondo de '+CERT_MODELS[k].label,recipient:'Modelo de certificado',body:'Preferencia de imagen de fondo',backgroundId,status:'archived',date:today(),created:old?.created||now,updated:now,createdBy:old?.createdBy||actorName()};
  if(old)d.letters=d.letters.map(x=>x.id===themeId?theme:x);else d.letters.push(theme)
 }
 let certSearch='',certType='all',certArchive='active';
@@ -75,15 +88,25 @@ function certList(){const q=norm(certSearch);return sorted(certificateRecords(da
 function certificatePage(){
  const records=certificateRecords(data),can=canWrite('secretary');
  return head('Certificados','Modelos de certificados eclesiásticos con logo de CEGIC y firmas del pastor y presidente.')+
- '<div class="cert-model-grid">'+Object.entries(CERT_MODELS).map(([k,v])=>'<section class="card cert-model-card" style="--cert-accent:'+v.color+';--cert-paper:'+v.paper+'"><img class="cert-model-thumb" src="'+esc(certBackgroundSource({certKind:k,backgroundId:certThemeId(k)}))+'" alt=""><h3>'+esc(v.label)+'</h3><p>'+esc(v.reference)+'</p><div class="cert-card-actions">'+(can?button('Crear certificado','certificateNew','primary',k):'')+button('Ver modelo','certificateBlank','secondary',k)+(can?button('Cambiar fondo','certificateTheme','secondary cert-theme-button',k):'')+'</div></section>').join('')+'</div>'+
+ '<div class="cert-model-grid">'+Object.entries(CERT_MODELS).map(([k,v])=>{
+  const style=k==='membership'?certMembershipKey(membershipSelection):'general',m=certModelSpec({certKind:k,membershipStyle:style});
+  return '<section class="card cert-model-card" data-cert-kind="'+k+'" style="--cert-accent:'+m.color+';--cert-paper:'+m.paper+'"><img class="cert-model-thumb" src="'+esc(certBackgroundSource({certKind:k,membershipStyle:style,backgroundId:certThemeId(k,data,style)}))+'" alt=""><h3>'+esc(v.label)+'</h3><p>'+esc(v.reference)+'</p>'+(k==='membership'?'<label class="cert-style-label" for="certMembershipStyle">Estilo de membresía</label><select class="cert-style-select" id="certMembershipStyle">'+certMembershipOptions(style)+'</select>':'')+'<div class="cert-card-actions">'+(can?button('Crear certificado','certificateNew','primary',k):'')+button('Ver modelo','certificateBlank','secondary',k)+(can?button('Cambiar fondo','certificateTheme','secondary cert-theme-button',k):'')+'</div></section>'
+ }).join('')+'</div>'+
  '<section class="card">'+cardHead('Certificados guardados',int(records.filter(r=>r.status!=='archived').length)+' vigentes · '+int(records.filter(r=>r.status==='archived').length)+' archivados')+
  '<div class="table-toolbar"><div class="filters"><input id="certSearch" class="search" aria-label="Buscar certificado" placeholder="Buscar por nombre o número..." value="'+esc(certSearch)+'"><select id="certType" aria-label="Tipo de certificado">'+options([['all','Todos los tipos'],...Object.entries(CERT_MODELS).map(([k,v])=>[k,v.label])],certType)+'</select><select id="certArchive" aria-label="Estado">'+options([['active','Vigentes'],['archived','Archivados'],['all','Todos']],certArchive)+'</select></div></div><div id="certTable">'+certificateTable(certList())+'</div></section>'
 }
-function certificateTable(rs){return rs.length?'<div class="table-wrap"><table><thead><tr><th>Referencia</th><th>Tipo</th><th>Nombre</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+rs.map(r=>'<tr><td>'+esc(r.number)+'</td><td>'+esc(CERT_MODELS[r.certKind].label)+'</td><td class="name-cell"><strong>'+esc(certName(r))+'</strong></td><td>'+prettyDate(r.date)+'</td><td><span class="pill">'+(r.status==='archived'?'Archivado':'Guardado')+'</span></td><td><div class="table-actions">'+button('Ver / PDF','certificatePreview','table-action',r.id)+button('Word','certificateWord','table-action',r.id)+(canWrite('secretary')?button('Editar','certificateEdit','table-action',r.id)+button(r.status==='archived'?'Restaurar':'Archivar','certificateArchive','table-action',r.id):'')+'</div></td></tr>').join('')+'</tbody></table></div>':empty('Sin certificados registrados','Selecciona un modelo para preparar tu primer certificado.','','')}
+function certificateTable(rs){return rs.length?'<div class="table-wrap"><table><thead><tr><th>Referencia</th><th>Tipo</th><th>Nombre</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+rs.map(r=>'<tr><td>'+esc(r.number)+'</td><td>'+esc(CERT_MODELS[r.certKind].label+certMembershipCaption(r))+'</td><td class="name-cell"><strong>'+esc(certName(r))+'</strong></td><td>'+prettyDate(r.date)+'</td><td><span class="pill">'+(r.status==='archived'?'Archivado':'Guardado')+'</span></td><td><div class="table-actions">'+button('Ver / PDF','certificatePreview','table-action',r.id)+button('Word','certificateWord','table-action',r.id)+(canWrite('secretary')?button('Editar','certificateEdit','table-action',r.id)+button(r.status==='archived'?'Restaurar':'Archivar','certificateArchive','table-action',r.id):'')+'</div></td></tr>').join('')+'</tbody></table></div>':empty('Sin certificados registrados','Selecciona un modelo para preparar tu primer certificado.','','')}
 function certificateById(idv){return certificateRecords(data).find(r=>r.id===idv)}
-function certificateBase(kind){
- const m=CERT_MODELS[kind];
- return {recordType:'certificate',certKind:kind,kind:'Constancia',direction:'outgoing',subject:m.title,recipient:'',spouse:'',date:today(),place:data.settings.location||DEFAULTS.location,church:data.settings.church||DEFAULTS.church,body:m.body,verse:m.verse,verseRef:m.reference,signatory:'',president:'',sealId:'',backgroundId:certThemeId(kind),paper:'letter',status:'sent'}
+function certificateBase(kind,style=kind==='membership'?membershipSelection:'general'){
+ const m=CERT_MODELS[kind];style=certMembershipKey(style);
+ return {recordType:'certificate',certKind:kind,kind:'Constancia',direction:'outgoing',subject:m.title,recipient:'',spouse:'',date:today(),place:data.settings.location||DEFAULTS.location,church:data.settings.church||DEFAULTS.church,body:m.body,verse:m.verse,verseRef:m.reference,signatory:'',president:'',sealId:'',backgroundId:certThemeId(kind,data,style),...(kind==='membership'?{membershipStyle:style}:{}),paper:'letter',status:'sent'}
+}
+function selectMembershipModel(value){
+ membershipSelection=certMembershipKey(value);
+ const card=document.querySelector('.cert-model-card[data-cert-kind="membership"]');if(!card)return;
+ const draft=certificateBase('membership'),m=certModelSpec(draft);
+ card.style.setProperty('--cert-accent',m.color);card.style.setProperty('--cert-paper',m.paper);
+ const img=card.querySelector('.cert-model-thumb');if(img)img.src=certBackgroundSource(draft)
 }
 function certBackgroundField(r){
  const imgs=sorted(certificateBackgrounds(data)).filter(s=>validCertBackground(s.backgroundImage));
@@ -97,23 +120,23 @@ async function readCertBackground(file){
   let src=canvas.toDataURL('image/jpeg',.84);for(const q of [.72,.60,.48,.35]){if(validCertBackground(src))break;src=canvas.toDataURL('image/jpeg',q)}if(!validCertBackground(src))throw Error('Utiliza una imagen más sencilla o pequeña.');return src
  }finally{URL.revokeObjectURL(url)}
 }
-function bindCertBackground(kind){
+function bindCertBackground(kind,style=()=> 'general'){
  const select=$('f_certBackground'),file=$('certBackgroundFile'),preview=$('certBackgroundPreview');let pending='',loading=false,epoch=0;
- const source=()=>pending||certCustomBackground(select.value)||defaultCertBackground(kind),paint=()=>{preview.src=source()};
+ const source=()=>pending||certCustomBackground(select.value)||defaultCertBackground(kind,style()),paint=()=>{preview.src=source()};
  const reset=()=>{epoch++;loading=false;pending='';file.value='';paint()};
  select.onchange=reset;$('certBackgroundReset').onclick=()=>{select.value='';reset()};
  file.onchange=async()=>{if(!file.files[0])return;const n=++epoch;loading=true;try{const image=await readCertBackground(file.files[0]);if($('certBackgroundFile')!==file||n!==epoch)return;pending=image;select.value='';paint();notify('Imagen de fondo preparada.')}catch(e){if(n===epoch)notify(e.message||'No se pudo cargar la imagen.')}finally{if(n===epoch)loading=false}};
- return {source,pending:()=>pending,loading:()=>loading,key:()=>select.value}
+ return {source,pending:()=>pending,loading:()=>loading,key:()=>select.value,repaint:paint,choose:id=>{select.value=id;reset()}}
 }
 function certificateThemeEditor(kind){
  if(!canWrite('secretary')||!isCertKind(kind))return;
  const draft=certificateBase(kind);let bg;
- openEditor('Cambiar fondo · '+CERT_MODELS[kind].label,'El fondo del modelo se aplicará a los nuevos certificados y modelos en blanco. Los certificados ya guardados conservan su propia imagen.', '<div class="field-grid">'+certBackgroundField(draft)+'</div><div class="cert-editor-actions"><button class="secondary" type="button" id="certThemePreview">Vista previa</button></div>',async()=>{
+ openEditor('Cambiar fondo · '+CERT_MODELS[kind].label+certMembershipCaption(draft),'El fondo del modelo se aplicará a los nuevos certificados y modelos en blanco. Los certificados ya guardados conservan su propia imagen.', '<div class="field-grid">'+certBackgroundField(draft)+'</div><div class="cert-editor-actions"><button class="secondary" type="button" id="certThemePreview">Vista previa</button></div>',async()=>{
   if(bg.loading())throw Error('Espera a que se cargue la imagen.');
-  if(!await update(d=>{const chosen=bg.pending()?storeCertBackground(d,bg.pending()):bg.key();setCertTheme(d,kind,chosen)}))return false;
+  if(!await update(d=>{const chosen=bg.pending()?storeCertBackground(d,bg.pending()):bg.key();setCertTheme(d,kind,chosen,draft.membershipStyle)}))return false;
   closeEditor();notify('Imagen del modelo actualizada.');render();return true
  },'Guardar fondo');
- bg=bindCertBackground(kind);$('certThemePreview').onclick=()=>{if(!bg.loading())certificatePreview(draft,'',true,bg.source());else notify('Espera a que se cargue la imagen.')};
+ bg=bindCertBackground(kind,()=>draft.membershipStyle);$('certThemePreview').onclick=()=>{if(!bg.loading())certificatePreview(draft,'',true,bg.source());else notify('Espera a que se cargue la imagen.')};
 }
 function certEditorFields(r){
  const marriage=r.certKind==='marriage',pres=cloudUsers?.find(u=>u.role==='president'&&u.active&&!u.removed)?.name||'';
@@ -123,7 +146,8 @@ function certEditorFields(r){
  field('Fecha del acto o reconocimiento','certDate',r.date,'required','date')+field('Lugar','certPlace',r.place,'required maxlength="120"')+
  field('Nombre de la iglesia','certChurch',r.church,'maxlength="150" required','text','span-2')+
  '<div class="field span-2"><label for="f_certPaper">Tamaño de papel (horizontal)</label><select id="f_certPaper" name="certPaper">'+certPaperOptions(r.paper)+'</select></div>'+
- areaField('Contenido del certificado','certBody',r.body,'maxlength="350" required rows="3"')+
+ (r.certKind==='membership'?'<div class="field span-2"><label for="f_certMembershipStyle">Estilo de membresía</label><select id="f_certMembershipStyle" name="certMembershipStyle">'+certMembershipOptions(r.membershipStyle)+'</select></div>':'')+
+ areaField('Contenido del certificado','certBody',certBody(r),'maxlength="350" required rows="3"')+
  areaField('Texto bíblico (RVR1960)','certVerse',certVerse(r),'maxlength="240" required rows="2"')+
  field('Referencia bíblica','certVerseRef',certVerseReference(r),'maxlength="90" required','text','span-2')+
  '<div class="field"><label for="f_certPastor">Nombre del pastor</label><input id="f_certPastor" name="certPastor" list="certificatePastorNames" maxlength="120" value="'+esc(r.signatory)+'" placeholder="Nombre (opcional)"><datalist id="certificatePastorNames">'+Object.values(cleanMinisters(data.settings.ministers)).filter(p=>p.title==='Pastor').map(p=>'<option value="'+esc(p.name)+'"></option>').join('')+'</datalist></div>'+
@@ -141,7 +165,7 @@ function certificateEditor(kind,existing=null){
  if(!existing){base.sealId=sorted(certificateSeals(data)).find(s=>validSeal(s.sealImage))?.id||''}
  let pendingSeal='',loadingSeal=false,bg;
  const getForm=fd=>{
-  const r={...base,recipient:text(fd.get('certRecipient'),120),spouse:kind==='marriage'?text(fd.get('certSpouse'),120):'',date:String(fd.get('certDate')),place:text(fd.get('certPlace'),120),church:text(fd.get('certChurch'),150),body:text(fd.get('certBody'),350),verse:stripCertQuotes(text(fd.get('certVerse'),240)),verseRef:certVerseReference({verseRef:text(fd.get('certVerseRef'),90)}),paper:certPaperKey(fd.get('certPaper')),signatory:text(fd.get('certPastor'),120),president:text(fd.get('certPresident'),120),sealId:String(fd.get('certSeal')||''),backgroundId:String(fd.get('certBackground')||'')};
+  const r={...base,recipient:text(fd.get('certRecipient'),120),spouse:kind==='marriage'?text(fd.get('certSpouse'),120):'',date:String(fd.get('certDate')),place:text(fd.get('certPlace'),120),church:text(fd.get('certChurch'),150),body:text(fd.get('certBody'),350),...(kind==='membership'?{membershipStyle:certMembershipKey(fd.get('certMembershipStyle'))}:{}),verse:stripCertQuotes(text(fd.get('certVerse'),240)),verseRef:certVerseReference({verseRef:text(fd.get('certVerseRef'),90)}),paper:certPaperKey(fd.get('certPaper')),signatory:text(fd.get('certPastor'),120),president:text(fd.get('certPresident'),120),sealId:String(fd.get('certSeal')||''),backgroundId:String(fd.get('certBackground')||'')};
   if(!r.recipient||(kind==='marriage'&&!r.spouse)||!dateOK(r.date)||!r.place||!r.church||!r.body||!r.verse||!r.verseRef)throw Error('Completa los campos obligatorios del certificado.');
   if(loadingSeal||bg?.loading())throw Error('Espera a que se carguen las imágenes.');
   return r
@@ -157,7 +181,11 @@ function certificateEditor(kind,existing=null){
   }))return false;
   closeEditor();notify('Certificado guardado.');render();certificatePreview(r);return true
  },'Guardar certificado');
- bg=bindCertBackground(kind);const sealSelect=$('f_certSeal'),preview=$('certSealPreview'),file=$('certSealFile');
+ const styleSelect=kind==='membership'?$('f_certMembershipStyle'):null;
+ const activeStyle=()=>certMembershipKey(styleSelect?.value||base.membershipStyle);
+ bg=bindCertBackground(kind,activeStyle);
+ if(styleSelect){let lastStyle=certMembershipKey(base.membershipStyle);styleSelect.onchange=()=>{const next=activeStyle();if(!bg.pending()&&!bg.loading()&&(!bg.key()||bg.key()===certThemeId('membership',data,lastStyle)))bg.choose(certThemeId('membership',data,next));else bg.repaint();lastStyle=next}}
+ const sealSelect=$('f_certSeal'),preview=$('certSealPreview'),file=$('certSealFile');
  const repaint=()=>{const source=pendingSeal||certSealSource(sealSelect.value);preview.innerHTML=source?'<img src="'+esc(source)+'" alt="Sello cargado">':''};
  sealSelect.onchange=()=>{pendingSeal='';file.value='';repaint()};
  file.onchange=async()=>{if(!file.files[0])return;loadingSeal=true;$('saveEditor').disabled=true;try{const image=await readCertSeal(file.files[0]);if($('certSealFile')!==file)return;pendingSeal=image;sealSelect.value='';repaint();notify('Sello preparado. Se guardará junto al certificado.')}catch(e){notify(e.message||'No se pudo cargar el sello.')}finally{loadingSeal=false;if($('certSealFile')===file)$('saveEditor').disabled=false}};
@@ -167,34 +195,41 @@ function certificateEditor(kind,existing=null){
 }
 async function certificateArchive(r){if(!canWrite('secretary'))return;const status=r.status==='archived'?'sent':'archived';if(!confirm(status==='archived'?'¿Archivar este certificado? Podrás restaurarlo después.':'¿Restaurar este certificado al archivo vigente?'))return;if(await update(d=>{const x=certificateRecords(d).find(v=>v.id===r.id);if(!x)throw Error('Certificado no encontrado.');x.status=status;x.updated=new Date().toISOString();x.updatedBy=actorName()})){notify(status==='archived'?'Certificado archivado.':'Certificado restaurado.');render()}}
 function certificateMarkup(r,seal='',blank=false,background=certBackgroundSource(r)){
- const m=CERT_MODELS[r.certKind],names=blank?'':certName(r),compact=names.length>100||r.body.length>235||r.verse.length>155||r.church.length>100||r.place.length>80,long=names.length>86?' cert-name-long':names.length>54?' cert-name-medium':'';
+ const m=certModelSpec(r),names=blank?'':certName(r),compact=names.length>100||r.body.length>235||r.verse.length>155||r.church.length>100||r.place.length>80,long=names.length>86?' cert-name-long':names.length>54?' cert-name-medium':'';
  const title=r.certKind==='service'?'Reconocimiento de': 'Certificado de', main=r.certKind==='service'?'Servicio':m.label;
  const sign=(name,label)=>'<div class="cert-sign"><div class="cert-sign-line">'+(name?esc(name):'&nbsp;')+'</div><strong>'+label+'</strong></div>';
- return '<article class="certificate-sheet cert-'+r.certKind+(compact?' cert-compact':'')+'" data-paper="'+certPaperKey(r.paper)+'" style="--cert-accent:'+m.color+';--cert-paper:'+m.paper+';'+certPaperStyle(r.paper)+'">'+'<img class="certificate-background" src="'+esc(background)+'" alt="">'+'<div class="cert-frame"><header class="cert-header"><img src="'+CERT_LOGO+'" alt="Logo CEGIC"><div><h2>'+esc(r.church)+'</h2><p>'+esc(r.place)+'</p></div></header><div class="cert-title"><span>'+title+'</span><h1>'+esc(main)+'</h1></div><p class="cert-award">'+(r.certKind==='marriage'?'Se extiende a:':'Otorgado a:')+'</p><div class="cert-recipient'+long+'">'+esc(names)+'</div><p class="cert-body">'+esc(r.body)+'</p><div class="cert-scripture"><p>'+esc(certVerse(r))+'</p><strong>'+esc(certVerseReference(r))+'</strong></div><p class="cert-date">'+esc(blank?'El día ____ de __________________ del año ______.':'Extendido en '+r.place+', el '+certDate(r.date)+'.')+'</p><div class="cert-signatures">'+sign(r.signatory,'Pastor')+'<div class="cert-stamp">'+(validSeal(seal)?'<img src="'+esc(seal)+'" alt="Sello">':'<span class="cert-stamp-placeholder" aria-hidden="true"></span>')+'</div>'+sign(r.president,'Presidente')+'</div></div></article>'
+ return '<article class="certificate-sheet cert-'+r.certKind+(compact?' cert-compact':'')+'" data-paper="'+certPaperKey(r.paper)+'" style="--cert-accent:'+m.color+';--cert-paper:'+m.paper+';'+certPaperStyle(r.paper)+'">'+'<img class="certificate-background" src="'+esc(background)+'" alt="">'+'<div class="cert-frame"><header class="cert-header"><img src="'+CERT_LOGO+'" alt="Logo CEGIC"><div><h2>'+esc(r.church)+'</h2><p>'+esc(r.place)+'</p></div></header><div class="cert-title"><span>'+title+'</span><h1>'+esc(main)+'</h1></div><p class="cert-award">'+(r.certKind==='marriage'?'Se extiende a:':'Otorgado a:')+'</p><div class="cert-recipient'+long+'">'+esc(names)+'</div><p class="cert-body">'+esc(certBody(r))+'</p><div class="cert-scripture"><p>'+esc(certVerse(r))+'</p><strong>'+esc(certVerseReference(r))+'</strong></div><p class="cert-date">'+esc(blank?'El día ____ de __________________ del año ______.':'Extendido en '+r.place+', el '+certDate(r.date)+'.')+'</p><div class="cert-signatures">'+sign(r.signatory,'Pastor')+'<div class="cert-stamp">'+(validSeal(seal)?'<img src="'+esc(seal)+'" alt="Sello">':'<span class="cert-stamp-placeholder" aria-hidden="true"></span>')+'</div>'+sign(r.president,'Presidente')+'</div></div></article>'
 }
 function certificatePreview(r,seal=certSealSource(r.sealId),blank=false,background=certBackgroundSource(r)){
  if(!canRead('secretary')||!isCertKind(r.certKind))return;
- let current={...r,paper:certPaperKey(r.paper)};
- const markup=certificateMarkup(current,seal,blank,background);
- const controls='<div class="cert-preview-tools"><label for="certPreviewPaper">Tamaño de papel</label><select id="certPreviewPaper">'+certPaperOptions(current.paper)+'</select><button type="button" class="secondary" id="certPreviewWord">Exportar Word</button></div>';
+ let current={...r,paper:certPaperKey(r.paper)},currentBackground=background;
+ const markup=certificateMarkup(current,seal,blank,currentBackground);
+ const styleControl=r.certKind==='membership'?'<label for="certPreviewMembership">Estilo</label><select id="certPreviewMembership">'+certMembershipOptions(current.membershipStyle)+'</select>':'';
+ const controls='<div class="cert-preview-tools">'+styleControl+'<label for="certPreviewPaper">Tamaño de papel</label><select id="certPreviewPaper">'+certPaperOptions(current.paper)+'</select><button type="button" class="secondary" id="certPreviewWord">Exportar Word</button></div>';
  showPreview(CERT_MODELS[r.certKind].title,controls+'<div class="cert-preview-scroll" id="certPreviewPage">'+markup+'</div>',markup);
  $('previewDialog').classList.add('certificate-preview-dialog');
- $('certPreviewPaper').onchange=()=>{current={...current,paper:certPaperKey($('certPreviewPaper').value)};const html=certificateMarkup(current,seal,blank,background);$('certPreviewPage').innerHTML=html;previewPrint=html};
- $('certPreviewWord').onclick=()=>certificateWord(current,seal,background,blank);
+ const refresh=()=>{const html=certificateMarkup(current,seal,blank,currentBackground);$('certPreviewPage').innerHTML=html;previewPrint=html};
+ $('certPreviewPaper').onchange=()=>{current={...current,paper:certPaperKey($('certPreviewPaper').value)};refresh()};
+ if(r.certKind==='membership')$('certPreviewMembership').onchange=()=>{const previous=certMembershipKey(current.membershipStyle),next=certMembershipKey($('certPreviewMembership').value),original=currentBackground===defaultCertBackground('membership',previous)||(blank&&currentBackground===certBackgroundSource({certKind:'membership',membershipStyle:previous,backgroundId:certThemeId('membership',data,previous)}));
+  current={...current,membershipStyle:next};
+  if(original){current.backgroundId=blank?certThemeId('membership',data,next):'';currentBackground=certBackgroundSource(current)}
+  refresh()
+ };
+ $('certPreviewWord').onclick=()=>certificateWord(current,seal,currentBackground,blank);
 }
 function certificateBlank(k){if(!isCertKind(k))return;certificatePreview(certificateBase(k),'',true)}
 function cleanCertRecord(r){
  if(r.recordType==='certificateSeal'){if(!validSeal(r.sealImage)||r.id!=='certificate-seal-'+logoKey(r.sealImage))throw Error('Sello del certificado inválido.');return {...r,sealImage:r.sealImage}}
  if(r.recordType==='certificateBackground'){if(!validCertBackground(r.backgroundImage)||r.id!=='certificate-background-'+logoKey(r.backgroundImage))throw Error('Fondo de certificado inválido.');return {...r,backgroundImage:r.backgroundImage}}
- if(r.recordType==='certificateTheme'){if(!isCertKind(r.certKind)||r.id!=='certificate-theme-'+r.certKind)throw Error('Modelo de certificado inválido.');return {...r,backgroundId:text(r.backgroundId,120)}}
+ if(r.recordType==='certificateTheme'){if(!isCertKind(r.certKind)||r.id!==certThemeRecordId(r.certKind,r.membershipStyle))throw Error('Modelo de certificado inválido.');return {...r,...(r.certKind==='membership'?{membershipStyle:certMembershipKey(r.membershipStyle)}:{}),backgroundId:text(r.backgroundId,120)}}
  if(r.recordType!=='certificate')return r;
  if(!isCertKind(r.certKind)||!text(r.recipient)||r.certKind==='marriage'&&!text(r.spouse)||!text(r.church)||!text(r.place)||!text(r.verse)||!text(r.verseRef)||!text(r.body)||!['sent','archived'].includes(r.status))throw Error('Certificado inválido.');
- return {...r,recipient:text(r.recipient,120),spouse:text(r.spouse,120),church:text(r.church,150),place:text(r.place,120),body:text(r.body,350),verse:text(r.verse,240),verseRef:certVerseReference({verseRef:text(r.verseRef,90)}),paper:certPaperKey(r.paper),signatory:text(r.signatory,120),president:text(r.president,120),sealId:text(r.sealId,120),backgroundId:text(r.backgroundId,120)}
+ return {...r,recipient:text(r.recipient,120),spouse:text(r.spouse,120),church:text(r.church,150),place:text(r.place,120),body:text(r.body,350),...(r.certKind==='membership'?{membershipStyle:certMembershipKey(r.membershipStyle)}:{}),verse:text(r.verse,240),verseRef:certVerseReference({verseRef:text(r.verseRef,90)}),paper:certPaperKey(r.paper),signatory:text(r.signatory,120),president:text(r.president,120),sealId:text(r.sealId,120),backgroundId:text(r.backgroundId,120)}
 }
 
 // Editable landscape Word version, using actual OOXML paragraphs and image parts.
 function certificateDocx(r,logoBytes,sealBytes=null,backgroundBytes=null,blank=false){
- const m=CERT_MODELS[r.certKind],accent=m.color.slice(1).toUpperCase(),paper=certPaperSpec(r.paper),headerWidth=paper.w-2240,titleSize=r.church.length>100?30:34;
+ const m=certModelSpec(r),accent=m.color.slice(1).toUpperCase(),paper=certPaperSpec(r.paper),headerWidth=paper.w-2240,titleSize=r.church.length>100?30:34;
  const run=(s,o={})=>'<w:r><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:cs="Georgia"/><w:color w:val="'+(o.color||accent)+'"/><w:sz w:val="'+(o.size||24)+'"/><w:szCs w:val="'+(o.size||24)+'"/>'+(o.bold?'<w:b/>':'')+(o.italic?'<w:i/>':'')+'</w:rPr>'+String(s??'').split('\n').map((l,i)=>(i?'<w:br/>':'')+'<w:t xml:space="preserve">'+xml(l)+'</w:t>').join('')+'</w:r>';
  const p=(runs,o={})=>'<w:p><w:pPr>'+(o.bottomBorder?'<w:pBdr><w:bottom w:val="single" w:sz="5" w:space="4" w:color="'+accent+'"/></w:pBdr>':'')+'<w:spacing w:before="'+(o.before||0)+'" w:after="'+(o.after??85)+'" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>'+runs+'</w:p>';
  const para=(s,o={})=>p(run(s,o),o);
@@ -209,7 +244,7 @@ function certificateDocx(r,logoBytes,sealBytes=null,backgroundBytes=null,blank=f
  para(r.certKind==='service'?'Servicio':m.label,{size:60,italic:true,bold:true,after:compact?95:210})+
  para(r.certKind==='marriage'?'Se extiende a:':'Otorgado a:',{size:23,after:65})+
  para(name,{size:name.length>86?34:name.length>54?40:48,bold:true,after:compact?150:300})+
- para(r.body,{size:26,after:compact?190:320,color:'26323A'})+
+ para(certBody(r),{size:26,after:compact?190:320,color:'26323A'})+
  para(certVerse(r),{size:24,italic:true,after:55})+
  para(certVerseReference(r),{size:21,bold:true,after:compact?175:400})+
  para(blank?'El día ____ de __________________ del año ______.':'Extendido en '+r.place+', el '+certDate(r.date)+'.',{size:23,after:compact?170:650})+sigs;

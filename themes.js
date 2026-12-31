@@ -10,6 +10,13 @@
   {id:'violet',name:'Violeta',sidebar:'#30284f',primary:'#6650a4',bg:'#f4f0fa',surface:'#ffffff'},
   {id:'sand',name:'Arena y oro',sidebar:'#493923',primary:'#846323',bg:'#faf6ed',surface:'#ffffff'},
   {id:'slate',name:'Gris grafito',sidebar:'#293440',primary:'#52667c',bg:'#eff2f5',surface:'#ffffff'},
+  {id:'turquoise',name:'Turquesa',sidebar:'#174b50',primary:'#147b7b',bg:'#eaf8f7',surface:'#ffffff'},
+  {id:'emerald',name:'Esmeralda',sidebar:'#16452e',primary:'#247847',bg:'#eef8f0',surface:'#ffffff'},
+  {id:'olive',name:'Verde oliva',sidebar:'#383e25',primary:'#626e35',bg:'#f3f6ec',surface:'#ffffff'},
+  {id:'coral',name:'Coral',sidebar:'#612e32',primary:'#b04d53',bg:'#fff1f0',surface:'#ffffff'},
+  {id:'terracotta',name:'Terracota',sidebar:'#542d1f',primary:'#a24d30',bg:'#faf0e8',surface:'#ffffff'},
+  {id:'indigo',name:'Índigo',sidebar:'#29305f',primary:'#4c5ab0',bg:'#eff1fb',surface:'#ffffff'},
+  {id:'chocolate',name:'Chocolate',sidebar:'#38291f',primary:'#78503a',bg:'#f6f1ed',surface:'#ffffff'},
   {id:'dark',name:'Oscuro',sidebar:'#111b22',primary:'#36765f',bg:'#131e25',surface:'#202d36'}
  ];
  const select=id=>THEMES.find(t=>t.id===id)||THEMES[0];
