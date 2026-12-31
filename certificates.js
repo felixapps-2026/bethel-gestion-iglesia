@@ -9,9 +9,9 @@ const CERT_MODELS={
  membership:{label:'Membresía',title:'Certificado de membresía',color:'#514477',paper:'#f8f5fc',body:'Por haber sido recibido(a) como miembro de esta iglesia, participando de la comunión, la edificación y el servicio de la congregación.',verse:'Vosotros, pues, sois el cuerpo de Cristo, y miembros cada uno en particular.',reference:'1 Corintios 12:27'},
  service:{label:'Reconocimiento de servicio',title:'Reconocimiento de servicio',color:'#805229',paper:'#fdf7ee',body:'En gratitud por su dedicación, fidelidad y valioso servicio a la obra del Señor y a nuestra iglesia.',verse:'Vuestro trabajo en el Señor no es en vano.',reference:'1 Corintios 15:58'}
 };
-const CERT_LOGO='cegic-logo.png?v=3.1.0';
+const CERT_LOGO='cegic-logo.png?v=3.2.0';
 const CERT_BACKGROUNDS={baptism:'certificate-water.jpg',marriage:'certificate-marriage.jpg',discipleship:'certificate-discipleship.jpg',membership:'certificate-membership.jpg',service:'certificate-service.jpg'};
-const defaultCertBackground=k=>CERT_BACKGROUNDS[k]+'?v=3.1.0';
+const defaultCertBackground=k=>CERT_BACKGROUNDS[k]+'?v=3.2.0';
 const CERT_LEGACY_VERSES={baptism:'Así también nosotros andemos en novedad de vida.',marriage:'Por tanto, lo que Dios juntó, no lo aparte el hombre.'};
 const stripCertQuotes=s=>String(s??'').trim().replace(/^["“”«»]+|["“”«»]+$/g,'').trim();
 function certVerse(r){const v=stripCertQuotes(r.verse);return CERT_LEGACY_VERSES[r.certKind]===v&&r.verseRef===CERT_MODELS[r.certKind]?.reference?CERT_MODELS[r.certKind].verse:v}
