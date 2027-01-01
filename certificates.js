@@ -64,7 +64,8 @@ const validSeal=src=>typeof src==='string'&&src.length<150000&&/^data:image\/png
 const certSealSource=(key,d=data)=>certificateSeals(d).find(x=>x.id===key&&validSeal(x.sealImage))?.sealImage||'';
 const certificateBackgrounds=d=>d.letters.filter(l=>l.recordType==='certificateBackground');
 const validCertBackground=src=>typeof src==='string'&&src.length<115000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
-const certCustomBackground=(key,d=data)=>certificateBackgrounds(d).find(x=>x.id===key&&validCertBackground(x.backgroundImage))?.backgroundImage||'';
+const isCertPreset=key=>typeof key==='string'&&Object.hasOwn(CERT_PRESET_BACKGROUNDS,key);
+const certCustomBackground=(key,d=data)=>(isCertPreset(key)?CERT_PRESET_BACKGROUNDS[key].src:certificateBackgrounds(d).find(x=>x.id===key&&validCertBackground(x.backgroundImage))?.backgroundImage)||'';
 function certThemeRecordId(kind,style='general'){return 'certificate-theme-'+kind+(kind==='membership'&&certMembershipKey(style)!=='general'?'-'+certMembershipKey(style):'')}
 function certThemeId(kind,d=data,style='general'){const theme=d.letters.find(x=>x.recordType==='certificateTheme'&&x.id===certThemeRecordId(kind,style));return theme&&certCustomBackground(theme.backgroundId,d)?theme.backgroundId:''}
 const certBackgroundSource=(r,d=data)=>certCustomBackground(r.backgroundId,d)||defaultCertBackground(r.certKind,r.membershipStyle);
@@ -110,7 +111,7 @@ function selectMembershipModel(value){
 }
 function certBackgroundField(r){
  const imgs=sorted(certificateBackgrounds(data)).filter(s=>validCertBackground(s.backgroundImage));
- return '<div class="field span-2 cert-background-field"><label for="f_certBackground">Imagen de fondo</label><div class="cert-background-controls"><img id="certBackgroundPreview" src="'+esc(certBackgroundSource(r))+'" alt="Vista previa del fondo"><div><select id="f_certBackground" name="certBackground">'+options([['','Fondo original'],...imgs.map(s=>[s.id,'Fondo guardado · '+prettyDate(s.date)])],r.backgroundId||'')+'</select><label class="cert-upload-label">Cargar nueva imagen<input type="file" id="certBackgroundFile" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="secondary" id="certBackgroundReset">Restaurar imagen original</button><small>La imagen se ajusta a la hoja y se aclara para mantener el texto legible.</small></div></div></div>'
+ return '<div class="field span-2 cert-background-field"><label for="f_certBackground">Imagen de fondo</label><div class="cert-background-controls"><img id="certBackgroundPreview" src="'+esc(certBackgroundSource(r))+'" alt="Vista previa del fondo"><div><select id="f_certBackground" name="certBackground">'+options([['','Fondo original del certificado'],...Object.entries(CERT_PRESET_BACKGROUNDS).map(([key,v])=>[key,v.label]),...imgs.map(s=>[s.id,'Fondo guardado · '+prettyDate(s.date)])],r.backgroundId||'')+'</select><label class="cert-upload-label">Cargar nueva imagen<input type="file" id="certBackgroundFile" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="secondary" id="certBackgroundReset">Restaurar imagen original</button><small>La imagen se ajusta a la hoja para mantener el texto legible.</small></div></div><div class="cert-preset-gallery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:12px">'+Object.entries(CERT_PRESET_BACKGROUNDS).map(([key,v])=>'<button type="button" class="secondary cert-preset" data-cert-preset="'+esc(key)+'" title="'+esc(v.label)+'" style="padding:6px;text-align:left;min-width:0;display:flex;flex-direction:column;gap:4px"><img src="'+esc(v.src)+'" alt="" loading="lazy" style="width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:5px"><small style="font-size:11px;white-space:normal">'+esc(v.label)+'</small></button>').join('')+'</div></div>'
 }
 async function readCertBackground(file){
  if(!file||file.size>12*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('Selecciona una imagen PNG, JPG o WebP de hasta 12 MB.');
@@ -124,7 +125,7 @@ function bindCertBackground(kind,style=()=> 'general'){
  const select=$('f_certBackground'),file=$('certBackgroundFile'),preview=$('certBackgroundPreview');let pending='',loading=false,epoch=0;
  const source=()=>pending||certCustomBackground(select.value)||defaultCertBackground(kind,style()),paint=()=>{preview.src=source()};
  const reset=()=>{epoch++;loading=false;pending='';file.value='';paint()};
- select.onchange=reset;$('certBackgroundReset').onclick=()=>{select.value='';reset()};
+ select.onchange=reset;$('certBackgroundReset').onclick=()=>{select.value='';reset()};select.closest('.cert-background-field').querySelectorAll('[data-cert-preset]').forEach(button=>{button.onclick=()=>{select.value=button.dataset.certPreset;reset()}});
  file.onchange=async()=>{if(!file.files[0])return;const n=++epoch;loading=true;try{const image=await readCertBackground(file.files[0]);if($('certBackgroundFile')!==file||n!==epoch)return;pending=image;select.value='';paint();notify('Imagen de fondo preparada.')}catch(e){if(n===epoch)notify(e.message||'No se pudo cargar la imagen.')}finally{if(n===epoch)loading=false}};
  return {source,pending:()=>pending,loading:()=>loading,key:()=>select.value,repaint:paint,choose:id=>{select.value=id;reset()}}
 }
