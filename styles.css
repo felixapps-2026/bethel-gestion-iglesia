@@ -361,3 +361,30 @@
  .theme-choice-label{overflow-wrap:anywhere}
  @media(max-width:700px){.theme-toolbar{padding:13px 12px 0}.custom-theme-editor{margin:12px 12px 0;padding:12px}.custom-theme-layout{grid-template-columns:1fr}.custom-theme-preview .theme-sample{height:100px}.custom-theme-actions button{flex:1}.theme-section-label{margin:5px 0 0}}
 }
+
+/* 3.5.2 · Firmas legibles sobre cualquier imagen, tanto en vista previa como impresión. */
+.cert-sign{
+ color:var(--cert-accent);background:rgba(255,255,255,.94);
+ border-radius:.07in;padding:.06in .09in .055in;min-width:0;
+ print-color-adjust:exact;-webkit-print-color-adjust:exact
+}
+.cert-sign-line,.cert-discipleship .cert-sign-line{
+ color:var(--cert-accent);font-size:11pt;font-weight:600;
+ min-height:.29in;line-height:1.16;padding:0 .035in .045in;
+ border-bottom:2px solid var(--cert-accent);text-shadow:none;overflow-wrap:anywhere
+}
+.cert-sign strong,.cert-discipleship .cert-sign strong{
+ color:var(--cert-accent);font-size:11pt;font-weight:700;margin-top:.065in;
+ line-height:1.16;text-shadow:none
+}
+/* Fondos recomendados por tipo, con acceso a la biblioteca completa. */
+.cert-gallery-title{margin:16px 0 8px;font-size:14px;color:var(--ink)}
+.cert-preset-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;margin:8px 0}
+#editor button.cert-preset{display:flex;flex-direction:column;gap:6px;padding:6px;min-width:0;text-align:left;white-space:normal;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px}
+#editor button.cert-preset[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.cert-preset img{width:100%;aspect-ratio:4/3;height:auto;object-fit:cover;border-radius:5px;border:1px solid var(--line)}
+.cert-preset small{font-size:11px;line-height:1.28;white-space:normal;color:var(--ink)}
+.cert-gallery-more{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.cert-gallery-more summary{cursor:pointer;font-weight:600;color:var(--primary);padding:6px 0}
+@media(max-width:480px){.cert-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{#printArea .cert-sign{background:rgba(255,255,255,.94);print-color-adjust:exact;-webkit-print-color-adjust:exact}}
