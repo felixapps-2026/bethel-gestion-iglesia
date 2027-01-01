@@ -14,20 +14,24 @@ service cloud.firestore {
     function ownsPastor(m) { return pastor() && m == 'pastoral_' + get(profilePath()).data.pastorId; }
     function validMinisterId(pid) { return pid is string && (pid in ['felipe','wilfredo'] || pid.matches('^m_[a-f0-9]{32}$')); }
     function validPastoralModule(m) { return m in ['pastoral_felipe','pastoral_wilfredo','pastoral_unassigned'] || m.matches('^pastoral_m_[a-f0-9]{32}$'); }
-    function validModule(m) { return m in ['config','roster','finance','secretary','statistics'] || validPastoralModule(m); }
+    function validModule(m) { return m in ['config','roster','finance','secretary','statistics','certificates'] || validPastoralModule(m); }
     function registeredMinister(pid) {
       return validMinisterId(pid) && (pid in ['felipe','wilfredo'] ||
         (exists(/databases/$(database)/documents/bethelData/config) &&
         pid in get(/databases/$(database)/documents/bethelData/config).data.payload.settings.get('ministers', {})));
     }
+    function extraModule(m) {
+      return pastor() && m in ['certificates','finance','statistics','secretary'] &&
+        m in get(profilePath()).data.get('extraPermissions', []);
+    }
     function canRead(m) {
       return permitted() && validModule(m) && (admin() || president() || m == 'config' ||
-        (pastor() && (m == 'roster' || ownsPastor(m))) ||
-        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m == 'secretary') || (role() == 'statistics' && m == 'statistics'));
+        (pastor() && (m == 'roster' || ownsPastor(m))) || extraModule(m) ||
+        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m in ['secretary','certificates']) || (role() == 'statistics' && m == 'statistics'));
     }
     function canWrite(m) {
-      return permitted() && validModule(m) && (admin() || ownsPastor(m) ||
-        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m == 'secretary') || (role() == 'statistics' && m == 'statistics'));
+      return permitted() && validModule(m) && (admin() || ownsPastor(m) || extraModule(m) ||
+        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m in ['secretary','certificates']) || (role() == 'statistics' && m == 'statistics'));
     }
     function validPayload(m) {
       let p = request.resource.data.payload;
@@ -37,7 +41,7 @@ service cloud.firestore {
         ((m == 'config' && p.keys().hasOnly(['settings']) && p.settings is map && p.settings.get('ministers', {}) is map && p.settings.get('ministers', {}).size() <= 100) ||
          (m == 'roster' && p.keys().hasOnly(['members','places']) && p.members is list && p.places is list) ||
          (m == 'finance' && p.keys().hasOnly(['receipts','cashEntries','cashCloses','logoAssets','nextNumber']) && p.receipts is list && p.cashEntries is list && p.cashCloses is list && p.logoAssets is map && p.nextNumber is int) ||
-         (m == 'secretary' && p.keys().hasOnly(['letters']) && p.letters is list) ||
+         (m in ['secretary','certificates'] && p.keys().hasOnly(['letters']) && p.letters is list) ||
          (m == 'statistics' && p.keys().hasOnly(['entries']) && p.entries is list) ||
          (validPastoralModule(m) && p.keys().hasOnly(['activities']) && p.activities is list));
     }
@@ -49,7 +53,9 @@ service cloud.firestore {
       allow delete: if false;
     }
     function validProfile(p) {
-      return p.keys().hasOnly(['name','role','pastorId','active','removed']) && p.name is string && p.name.size() > 0 && p.name.size() <= 150 &&
+      return p.keys().hasOnly(['name','role','pastorId','active','removed','extraPermissions']) &&
+        p.get('extraPermissions', []) is list && p.get('extraPermissions', []).hasOnly(['certificates','finance','statistics','secretary']) &&
+        p.get('extraPermissions', []).size() <= 4 && (p.role == 'pastor' || p.get('extraPermissions', []).size() == 0) && p.name is string && p.name.size() > 0 && p.name.size() <= 150 &&
         p.active is bool && p.get('removed',false) is bool && (!p.get('removed',false) || !p.active) && p.role in ['pastor','president','treasurer','secretary','statistics'] &&
         ((p.role == 'pastor' && registeredMinister(p.pastorId)) || (p.role != 'pastor' && p.pastorId == ''));
     }
