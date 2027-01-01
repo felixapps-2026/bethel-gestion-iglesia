@@ -362,10 +362,10 @@
  @media(max-width:700px){.theme-toolbar{padding:13px 12px 0}.custom-theme-editor{margin:12px 12px 0;padding:12px}.custom-theme-layout{grid-template-columns:1fr}.custom-theme-preview .theme-sample{height:100px}.custom-theme-actions button{flex:1}.theme-section-label{margin:5px 0 0}}
 }
 
-/* 3.5.2 · Firmas legibles sobre cualquier imagen, tanto en vista previa como impresión. */
+/* 3.5.3 · Firmas transparentes sobre el propio fondo del certificado. */
 .cert-sign{
- color:var(--cert-accent);background:rgba(255,255,255,.94);
- border-radius:.07in;padding:.06in .09in .055in;min-width:0;
+ color:var(--cert-accent);background:transparent;
+ padding:.06in .09in .055in;min-width:0;
  print-color-adjust:exact;-webkit-print-color-adjust:exact
 }
 .cert-sign-line,.cert-discipleship .cert-sign-line{
@@ -387,4 +387,4 @@
 .cert-gallery-more{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 .cert-gallery-more summary{cursor:pointer;font-weight:600;color:var(--primary);padding:6px 0}
 @media(max-width:480px){.cert-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media print{#printArea .cert-sign{background:rgba(255,255,255,.94);print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{ #printArea .cert-sign{background:transparent;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
