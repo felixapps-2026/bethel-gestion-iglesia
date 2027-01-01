@@ -95,7 +95,6 @@ function modelVisitRows(acts){
  return Object.fromEntries(Object.entries(out).map(([k,v])=>[k,[...v.values()]]))
 }
 // The default is a bare quantity; the optional suffix is chosen separately for each report line.
-function modelToggleActivityNumber(line,index){const prefix=/^\d+\.\s*/;line.text=prefix.test(line.text)?line.text.replace(prefix,''):index+'.  '+line.text}
 function modelToggleActivityQuantity(line){const match=line.text.match(/\s*(?:—|–|-+)[ \t]*\d+(?:[ \t]+(?:vez|veces))?[ \t]*$/i);if(match){line.hiddenQuantity=match[0];line.text=line.text.slice(0,match.index).trimEnd();return true}if(line.hiddenQuantity){line.text+=line.hiddenQuantity;delete line.hiddenQuantity;return true}return false}
 function modelActivityQuantity(n,withTimes=false){return String(n)+(withTimes?(Number(n)===1?' vez':' veces'):'')}
 function modelToggleActivityTimes(value){
@@ -139,7 +138,7 @@ function modelBuild(k,pid,m,cfg,displayName=''){
    const type=text(a.type,55)||'Actividad sin especificar',key=norm(type).trim();
    const o=groups.get(key)||{type,n:0};o.n++;groups.set(key,o);
   }
-  let i=0;for(const r of groups.values())para(++i+'.  '+r.type+' — '+modelActivityQuantity(r.n),{list:true});
+  let i=0;for(const r of groups.values())para(++i+'.  '+r.type+(r.n>1?' — '+modelActivityQuantity(r.n):''),{list:true,...(r.n===1?{hiddenQuantity:' — 1'}:{})});
   if(!groups.size)para('No hay actividades complementarias registradas para este mes.');
  }
  return {kind:k,person,month:m,blocks,count:k==='actividades'?acts.filter(complementaryActivity).length:k==='ministerial'?acts.filter(a=>!complementaryActivity(a)).length:acts.length};
@@ -166,7 +165,7 @@ function modelMarkup(model,cfg,editable=false){
 }
 function modelStyle(cfg){return '--model-font:'+cfg.font+'pt;--model-padding:'+cfg.padding+'mm;--model-border:'+cfg.border+'pt;--model-shade:#'+modelHeaderShade(cfg)+';--model-list-gap:'+cfg.listSpacing+'pt'}
 function modelPreviewHtml(model,cfg){
- const [w,h]=reportDimensions(cfg),parts=[[]];for(const [i,b] of model.blocks.entries()){if(b.kind==='break')parts.push([]);else parts[parts.length-1].push({...b,editIndex:i})}return parts.map(blocks=>'<article class="model-paper" style="width:'+w+'cm;min-height:'+h+'cm;padding:'+cfg.top+'cm '+cfg.right+'cm '+cfg.bottom+'cm '+cfg.left+'cm;'+modelStyle(cfg)+'">'+(model.kind==='actividades'?'<div class="model-edit-tools"><button type="button" data-model-action="addActivity">+ Agregar actividad</button><button type="button" data-model-action="toggleActivityNumber" title="Selecciona una actividad para quitar o restaurar el número inicial">Con/sin número inicial</button><button type="button" data-model-action="toggleActivityQuantity" title="Selecciona una actividad para quitar o restaurar la cantidad final">Con/sin cantidad</button><button type="button" data-model-action="toggleActivityTimes" title="Selecciona una línea para cambiar su unidad">Con/sin vez o veces</button><button type="button" data-model-action="removeActivity">Quitar actividad seleccionada</button></div>':'')+modelMarkup({...model,blocks},cfg,true)+'</article>').join('')
+ const [w,h]=reportDimensions(cfg),parts=[[]];for(const [i,b] of model.blocks.entries()){if(b.kind==='break')parts.push([]);else parts[parts.length-1].push({...b,editIndex:i})}return parts.map(blocks=>'<article class="model-paper" style="width:'+w+'cm;min-height:'+h+'cm;padding:'+cfg.top+'cm '+cfg.right+'cm '+cfg.bottom+'cm '+cfg.left+'cm;'+modelStyle(cfg)+'">'+(model.kind==='actividades'?'<div class="model-edit-tools"><button type="button" data-model-action="addActivity">+ Agregar actividad</button><button type="button" data-model-action="toggleActivityQuantity" title="Selecciona una actividad para quitar o restaurar la cantidad final">Con/sin cantidad final</button><button type="button" data-model-action="toggleActivityTimes" title="Selecciona una línea para cambiar su unidad">Con/sin vez o veces</button><button type="button" data-model-action="removeActivity">Quitar actividad seleccionada</button></div>':'')+modelMarkup({...model,blocks},cfg,true)+'</article>').join('')
 }
 function modelWord(model,cfg,logoBytes=null){
  const [w,h]=reportDimensions(cfg),tw=cm=>Math.round(cm*1440/2.54),avail=tw(w-cfg.left-cfg.right),width=Math.round(avail*cfg.tableWidth/100),cols=reportColWidths(cfg).map(p=>Math.floor(width*p/100));cols[cols.length-1]+=width-cols.reduce((a,b)=>a+b,0);
@@ -210,7 +209,7 @@ function modelControls(k,cfg,pid){
  const num=(label,name,v,min,max,step)=>'<label class="model-control">'+esc(label)+'<input type="number" name="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" required></label>';
  const paper=select('Papel','paper',[['letter','Carta'],['a4','A4']],cfg.paper)+select('Orientación','orientation',[['portrait','Vertical'],['landscape','Horizontal']],cfg.orientation);
  const margin=select('Márgenes','preset',[['normal','Normal (2.54 cm)'],['narrow','Estrecho (1.27 cm)'],['wide','Ancho (3.18 cm)'],['custom','Personalizado']],cfg.preset)+'<div class="model-four" id="modelMargins">'+['top','right','bottom','left'].map((n,i)=>num(['Superior','Derecho','Inferior','Izquierdo'][i]+' (cm)',n,cfg[n],.5,6,.01)).join('')+'</div>';
- const table=k==='actividades'?'<p class="model-control-note">Solo actividades complementarias. Selecciona una línea y usa «Con/sin vez o veces» para cambiar la unidad.</p>'+num('Espacio entre actividades (pt)','listSpacing',cfg.listSpacing,3,36,1):
+ const table=k==='actividades'?'<p class="model-control-note">Solo actividades complementarias. Una actividad única no muestra cantidad; las repetidas muestran el total. Selecciona una línea para mostrar u ocultar la cantidad final.</p>'+num('Espacio entre actividades (pt)','listSpacing',cfg.listSpacing,3,36,1):
  '<details open class="model-disclosure"><summary>Personalizar cuadros</summary>'+num('Ancho del cuadro (%)','tableWidth',cfg.tableWidth,65,100,1)+select('Alineación','align',[['left','Izquierda'],['center','Centro'],['right','Derecha']],cfg.align)+num('Espacio interno de celdas (mm)','padding',cfg.padding,.5,4,.1)+num('Grosor de borde (pt)','border',cfg.border,.25,2,.25)+select('Fondo del encabezado','shade',[['white','Blanco'],['gray','Gris claro'],['green','Verde claro']],cfg.shade)+(k==='visitas'?num('Filas vacías adicionales','blank',cfg.blank,0,30,1):'')+'<div class="model-columns"><span>Ancho relativo de columnas</span>'+cfg.cols.map((v,i)=>num((k==='visitas'?['No.','Nombres','Lugar','Visitas','Total']:['No.','Actividad','Cantidad'])[i],'col'+i,v,4,90,1)).join('')+'</div></details>';
  return select('Modelo','modelKind',Object.entries(MODEL_NAMES),k)+select('Pastor u obrero','modelPastor',choices,pid)+'<label class="model-control">Nombre completo en el informe<input name="modelName" type="text" maxlength="150" required value="'+esc(modelNameFor(pid))+'"></label><label class="model-control">Mes informado<input type="month" name="modelMonth" value="'+esc(reportMonth)+'" required></label>'+paper+margin+num('Tamaño de letra (pt)','font',cfg.font,9,16,1)+table;
 }
@@ -250,19 +249,19 @@ function modelReportAction(e){
  const action=btn.dataset.modelAction,bi=Number(btn.dataset.block),model=ensureModelDraft();if(!model)return;const b=model.blocks[bi];
  if(action==='addRow'&&b?.kind==='table'&&!b.fixedCategories){const count=b.rows.length-(b.total?1:0),row=Array(b.headers.length).fill('');row[0]=String(count+1)+'.';b.rows.splice(count,0,row)}
  else if(action==='removeRow'&&b?.kind==='table'&&!b.fixedCategories){const n=b.rows.length-(b.total?1:0);if(n<=0)return;const ri=modelSelection?.bi===bi?modelSelection.ri:-1;if(ri<0||ri>=n)return notify('Selecciona primero una celda de la fila a quitar.');if(!confirm('¿Quitar la fila seleccionada de este informe?'))return;b.rows.splice(ri,1)}
- else if(action==='addActivity'&&model.kind==='actividades'){const rows=model.blocks.filter(x=>x.list);if(!rows.length)model.blocks=model.blocks.filter(x=>x.heading||x.text.startsWith('Nombre:'));model.blocks.push({kind:'p',text:(rows.length+1)+'.  Nueva actividad — 1',list:true})}
- else if((action==='toggleActivityNumber'||action==='toggleActivityQuantity')&&model.kind==='actividades'){
+ else if(action==='addActivity'&&model.kind==='actividades'){const rows=model.blocks.filter(x=>x.list);if(!rows.length)model.blocks=model.blocks.filter(x=>x.heading||x.text.startsWith('Nombre:'));model.blocks.push({kind:'p',text:(rows.length+1)+'.  Nueva actividad',list:true,hiddenQuantity:' — 1'})}
+ else if(action==='toggleActivityQuantity'&&model.kind==='actividades'){
   const selected=modelSelection?.bi,line=model.blocks[selected];if(!line?.list)return notify('Selecciona primero la línea de la actividad.');
-  if(action==='toggleActivityNumber')modelToggleActivityNumber(line,model.blocks.slice(0,selected+1).filter(x=>x.list).length);
-  else if(!modelToggleActivityQuantity(line))return notify('No hay una cantidad al final de esta línea que se pueda quitar o restaurar.');
+  if(!modelToggleActivityQuantity(line))return notify('No hay una cantidad al final de esta línea que se pueda quitar o restaurar.');
   modelRefresh();return;
  }
  else if(action==='toggleActivityTimes'&&model.kind==='actividades'){
   const line=model.blocks[modelSelection?.bi];if(!line?.list)return notify('Selecciona primero la línea de la actividad.');
+  if(line.hiddenQuantity&&!/(?:—|–|-+)\s*\d+(?:\s+(?:vez|veces))?\s*$/i.test(line.text))modelToggleActivityQuantity(line);
   const updated=modelToggleActivityTimes(line.text);if(updated===null)return notify('La línea debe terminar en una cantidad, por ejemplo: — 1.');
   line.text=updated;
  }
- else if(action==='removeActivity'&&model.kind==='actividades'){const selected=modelSelection?.bi;if(!model.blocks[selected]?.list)return notify('Selecciona primero la actividad a quitar.');if(!confirm('¿Quitar esta actividad del informe?'))return;model.blocks.splice(selected,1);let i=0;for(const line of model.blocks.filter(x=>x.list)){++i;if(/^\d+\.\s*/.test(line.text))line.text=i+'.  '+line.text.replace(/^\d+\.\s*/, '')}if(!model.blocks.some(x=>x.list))model.blocks.push({kind:'p',text:'No hay actividades complementarias registradas para este mes.'})}
+ else if(action==='removeActivity'&&model.kind==='actividades'){const selected=modelSelection?.bi;if(!model.blocks[selected]?.list)return notify('Selecciona primero la actividad a quitar.');if(!confirm('¿Quitar esta actividad del informe?'))return;model.blocks.splice(selected,1);let i=0;for(const line of model.blocks.filter(x=>x.list))line.text=(++i)+'.  '+line.text.replace(/^\d+\.\s*/, '');if(!model.blocks.some(x=>x.list))model.blocks.push({kind:'p',text:'No hay actividades complementarias registradas para este mes.'})}
  else return;
  modelSelection=null;modelRefresh()
 }
