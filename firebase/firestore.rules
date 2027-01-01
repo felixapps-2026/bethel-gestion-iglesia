@@ -3,15 +3,16 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function verified() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email is string; }
     function profilePath() { return /databases/$(database)/documents/bethelUsers/$(request.auth.token.email.lower()); }
-    function permitted() { return verified() && exists(profilePath()) && get(profilePath()).data.active == true &&
-      get(profilePath()).data.get('removed', false) == false &&
-      ((get(profilePath()).data.role == 'admin' && get(profilePath()).data.get('primary', false) == true) ||
-       ((get(profilePath()).data.role == 'pastor' && validMinisterId(get(profilePath()).data.pastorId) || get(profilePath()).data.role in ['president','treasurer','secretary','statistics']))); }
+    function approved(p) {
+      return p.active == true && p.get('removed', false) == false &&
+        ((p.role == 'admin' && p.get('primary', false) == true) ||
+         (p.role == 'pastor' && validMinisterId(p.get('pastorId', ''))) ||
+         p.role in ['president','treasurer','secretary','statistics']);
+    }
+    function permitted() { return verified() && exists(profilePath()) && approved(get(profilePath()).data); }
     function role() { return get(profilePath()).data.role; }
     function admin() { return permitted() && role() == 'admin'; }
-    function president() { return permitted() && role() == 'president'; }
-    function pastor() { return permitted() && role() == 'pastor'; }
-    function ownsPastor(m) { return pastor() && m == 'pastoral_' + get(profilePath()).data.pastorId; }
+    function ownsPastor(p, m) { return p.role == 'pastor' && m == 'pastoral_' + p.get('pastorId', ''); }
     function validMinisterId(pid) { return pid is string && (pid in ['felipe','wilfredo'] || pid.matches('^m_[a-f0-9]{32}$')); }
     function validPastoralModule(m) { return m in ['pastoral_felipe','pastoral_wilfredo','pastoral_unassigned'] || m.matches('^pastoral_m_[a-f0-9]{32}$'); }
     function validModule(m) { return m in ['config','roster','finance','secretary','statistics','certificates'] || validPastoralModule(m); }
@@ -20,18 +21,28 @@ service cloud.firestore {
         (exists(/databases/$(database)/documents/bethelData/config) &&
         pid in get(/databases/$(database)/documents/bethelData/config).data.payload.settings.get('ministers', {})));
     }
-    function extraModule(m) {
-      return pastor() && m in ['certificates','finance','statistics','secretary'] &&
-        m in get(profilePath()).data.get('extraPermissions', []);
+    function extraModule(p, m) {
+      return p.role == 'pastor' && m in ['certificates','finance','statistics','secretary'] &&
+        m in p.get('extraPermissions', []);
+    }
+    function canReadFor(p, m) {
+      return approved(p) && (p.role in ['admin','president'] || m == 'config' ||
+        (p.role == 'pastor' && (m == 'roster' || ownsPastor(p, m) || extraModule(p, m))) ||
+        (p.role == 'treasurer' && m == 'finance') ||
+        (p.role == 'secretary' && m in ['secretary','certificates']) ||
+        (p.role == 'statistics' && m == 'statistics'));
+    }
+    function canWriteFor(p, m) {
+      return approved(p) && (p.role == 'admin' || ownsPastor(p, m) || extraModule(p, m) ||
+        (p.role == 'treasurer' && m == 'finance') ||
+        (p.role == 'secretary' && m in ['secretary','certificates']) ||
+        (p.role == 'statistics' && m == 'statistics'));
     }
     function canRead(m) {
-      return permitted() && validModule(m) && (admin() || president() || m == 'config' ||
-        (pastor() && (m == 'roster' || ownsPastor(m))) || extraModule(m) ||
-        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m in ['secretary','certificates']) || (role() == 'statistics' && m == 'statistics'));
+      return verified() && validModule(m) && exists(profilePath()) && canReadFor(get(profilePath()).data, m);
     }
     function canWrite(m) {
-      return permitted() && validModule(m) && (admin() || ownsPastor(m) || extraModule(m) ||
-        (role() == 'treasurer' && m == 'finance') || (role() == 'secretary' && m in ['secretary','certificates']) || (role() == 'statistics' && m == 'statistics'));
+      return verified() && validModule(m) && exists(profilePath()) && canWriteFor(get(profilePath()).data, m);
     }
     function validPayload(m) {
       let p = request.resource.data.payload;
