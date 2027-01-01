@@ -1,5 +1,5 @@
 'use strict';
-// Certificates are kept in the existing protected secretary module. Records use
+// Certificates use their own protected module in the cloud (combined letter records in memory). Records use
 // the existing correspondence envelope; their distinct recordType prevents
 // certificate records and private seal assets appearing in the correspondence UI.
 const CERT_MODELS={
@@ -86,7 +86,7 @@ function certName(r){return r.recipient+(r.certKind==='marriage'&&r.spouse?' y '
 function certDate(date){if(!dateOK(date))return '____ de __________________ de ______';const [y,m,d]=date.split('-');return Number(d)+' de '+MONTHS[Number(m)-1].toLowerCase()+' de '+y}
 function certList(){const q=norm(certSearch);return sorted(certificateRecords(data).filter(r=>isCertKind(r.certKind)&&(certType==='all'||r.certKind===certType)&&(certArchive==='all'||(certArchive==='archived'?r.status==='archived':r.status!=='archived'))&&(!q||norm([certName(r),r.number,r.subject].join(' ')).includes(q))))}
 function certificatePage(){
- const records=certificateRecords(data),can=canWrite('secretary');
+ const records=certificateRecords(data),can=canWrite('certificates');
  return head('Certificados','Modelos de certificados eclesiásticos con logo de CEGIC y firmas del pastor y presidente.')+
  '<div class="cert-model-grid">'+Object.entries(CERT_MODELS).map(([k,v])=>{
   const style=k==='membership'?certMembershipKey(membershipSelection):'general',m=certModelSpec({certKind:k,membershipStyle:style});
@@ -95,7 +95,7 @@ function certificatePage(){
  '<section class="card">'+cardHead('Certificados guardados',int(records.filter(r=>r.status!=='archived').length)+' vigentes · '+int(records.filter(r=>r.status==='archived').length)+' archivados')+
  '<div class="table-toolbar"><div class="filters"><input id="certSearch" class="search" aria-label="Buscar certificado" placeholder="Buscar por nombre o número..." value="'+esc(certSearch)+'"><select id="certType" aria-label="Tipo de certificado">'+options([['all','Todos los tipos'],...Object.entries(CERT_MODELS).map(([k,v])=>[k,v.label])],certType)+'</select><select id="certArchive" aria-label="Estado">'+options([['active','Vigentes'],['archived','Archivados'],['all','Todos']],certArchive)+'</select></div></div><div id="certTable">'+certificateTable(certList())+'</div></section>'
 }
-function certificateTable(rs){return rs.length?'<div class="table-wrap"><table><thead><tr><th>Referencia</th><th>Tipo</th><th>Nombre</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+rs.map(r=>'<tr><td>'+esc(r.number)+'</td><td>'+esc(CERT_MODELS[r.certKind].label+certMembershipCaption(r))+'</td><td class="name-cell"><strong>'+esc(certName(r))+'</strong></td><td>'+prettyDate(r.date)+'</td><td><span class="pill">'+(r.status==='archived'?'Archivado':'Guardado')+'</span></td><td><div class="table-actions">'+button('Ver / PDF','certificatePreview','table-action',r.id)+button('Word','certificateWord','table-action',r.id)+(canWrite('secretary')?button('Editar','certificateEdit','table-action',r.id)+button(r.status==='archived'?'Restaurar':'Archivar','certificateArchive','table-action',r.id):'')+'</div></td></tr>').join('')+'</tbody></table></div>':empty('Sin certificados registrados','Selecciona un modelo para preparar tu primer certificado.','','')}
+function certificateTable(rs){return rs.length?'<div class="table-wrap"><table><thead><tr><th>Referencia</th><th>Tipo</th><th>Nombre</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+rs.map(r=>'<tr><td>'+esc(r.number)+'</td><td>'+esc(CERT_MODELS[r.certKind].label+certMembershipCaption(r))+'</td><td class="name-cell"><strong>'+esc(certName(r))+'</strong></td><td>'+prettyDate(r.date)+'</td><td><span class="pill">'+(r.status==='archived'?'Archivado':'Guardado')+'</span></td><td><div class="table-actions">'+button('Ver / PDF','certificatePreview','table-action',r.id)+button('Word','certificateWord','table-action',r.id)+(canWrite('certificates')?button('Editar','certificateEdit','table-action',r.id)+button(r.status==='archived'?'Restaurar':'Archivar','certificateArchive','table-action',r.id):'')+'</div></td></tr>').join('')+'</tbody></table></div>':empty('Sin certificados registrados','Selecciona un modelo para preparar tu primer certificado.','','')}
 function certificateById(idv){return certificateRecords(data).find(r=>r.id===idv)}
 function certificateBase(kind,style=kind==='membership'?membershipSelection:'general'){
  const m=CERT_MODELS[kind];style=certMembershipKey(style);
@@ -129,7 +129,7 @@ function bindCertBackground(kind,style=()=> 'general'){
  return {source,pending:()=>pending,loading:()=>loading,key:()=>select.value,repaint:paint,choose:id=>{select.value=id;reset()}}
 }
 function certificateThemeEditor(kind){
- if(!canWrite('secretary')||!isCertKind(kind))return;
+ if(!canWrite('certificates')||!isCertKind(kind))return;
  const draft=certificateBase(kind);let bg;
  openEditor('Cambiar fondo · '+CERT_MODELS[kind].label+certMembershipCaption(draft),'El fondo del modelo se aplicará a los nuevos certificados y modelos en blanco. Los certificados ya guardados conservan su propia imagen.', '<div class="field-grid">'+certBackgroundField(draft)+'</div><div class="cert-editor-actions"><button class="secondary" type="button" id="certThemePreview">Vista previa</button></div>',async()=>{
   if(bg.loading())throw Error('Espera a que se cargue la imagen.');
@@ -160,7 +160,7 @@ async function readCertSeal(file){
  const url=URL.createObjectURL(file),img=new Image();try{img.src=url;await img.decode();const canvas=document.createElement('canvas'),scale=Math.min(1,230/Math.max(img.width,img.height));canvas.width=230;canvas.height=230;const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,(230-w)/2,(230-h)/2,w,h);let content=canvas.toDataURL('image/png');if(!validSeal(content)){const small=document.createElement('canvas');small.width=Math.max(1,Math.round(canvas.width*.72));small.height=Math.max(1,Math.round(canvas.height*.72));small.getContext('2d').drawImage(canvas,0,0,small.width,small.height);content=small.toDataURL('image/png')}if(!validSeal(content))throw Error('El sello es demasiado complejo. Utiliza una imagen más pequeña.');return content}finally{URL.revokeObjectURL(url)}
 }
 function certificateEditor(kind,existing=null){
- if(!canWrite('secretary')||!isCertKind(kind))return;
+ if(!canWrite('certificates')||!isCertKind(kind))return;
  const base=existing?copy(existing):certificateBase(kind);
  if(!existing){base.sealId=sorted(certificateSeals(data)).find(s=>validSeal(s.sealImage))?.id||''}
  let pendingSeal='',loadingSeal=false,bg;
@@ -193,7 +193,7 @@ function certificateEditor(kind,existing=null){
  $('certPreviewDraft').onclick=()=>{try{if(!$('editorForm').reportValidity())return;const r=getForm(new FormData($('editorForm')));certificatePreview(r,pendingSeal||certSealSource(r.sealId),false,bg.source())}catch(e){notify(e.message)}};
  repaint();
 }
-async function certificateArchive(r){if(!canWrite('secretary'))return;const status=r.status==='archived'?'sent':'archived';if(!confirm(status==='archived'?'¿Archivar este certificado? Podrás restaurarlo después.':'¿Restaurar este certificado al archivo vigente?'))return;if(await update(d=>{const x=certificateRecords(d).find(v=>v.id===r.id);if(!x)throw Error('Certificado no encontrado.');x.status=status;x.updated=new Date().toISOString();x.updatedBy=actorName()})){notify(status==='archived'?'Certificado archivado.':'Certificado restaurado.');render()}}
+async function certificateArchive(r){if(!canWrite('certificates'))return;const status=r.status==='archived'?'sent':'archived';if(!confirm(status==='archived'?'¿Archivar este certificado? Podrás restaurarlo después.':'¿Restaurar este certificado al archivo vigente?'))return;if(await update(d=>{const x=certificateRecords(d).find(v=>v.id===r.id);if(!x)throw Error('Certificado no encontrado.');x.status=status;x.updated=new Date().toISOString();x.updatedBy=actorName()})){notify(status==='archived'?'Certificado archivado.':'Certificado restaurado.');render()}}
 function certificateMarkup(r,seal='',blank=false,background=certBackgroundSource(r)){
  const m=certModelSpec(r),names=blank?'':certName(r),compact=names.length>100||r.body.length>235||r.verse.length>155||r.church.length>100||r.place.length>80,long=names.length>86?' cert-name-long':names.length>54?' cert-name-medium':'';
  const title=r.certKind==='service'?'Reconocimiento de': 'Certificado de', main=r.certKind==='service'?'Servicio':m.label;
@@ -201,7 +201,7 @@ function certificateMarkup(r,seal='',blank=false,background=certBackgroundSource
  return '<article class="certificate-sheet cert-'+r.certKind+(compact?' cert-compact':'')+'" data-paper="'+certPaperKey(r.paper)+'" style="--cert-accent:'+m.color+';--cert-paper:'+m.paper+';'+certPaperStyle(r.paper)+'">'+'<img class="certificate-background" src="'+esc(background)+'" alt="">'+'<div class="cert-frame"><header class="cert-header"><img src="'+CERT_LOGO+'" alt="Logo CEGIC"><div><h2>'+esc(r.church)+'</h2><p>'+esc(r.place)+'</p></div></header><div class="cert-title"><span>'+title+'</span><h1>'+esc(main)+'</h1></div><p class="cert-award">'+(r.certKind==='marriage'?'Se extiende a:':'Otorgado a:')+'</p><div class="cert-recipient'+long+'">'+esc(names)+'</div><p class="cert-body">'+esc(certBody(r))+'</p><div class="cert-scripture"><p>'+esc(certVerse(r))+'</p><strong>'+esc(certVerseReference(r))+'</strong></div><p class="cert-date">'+esc(blank?'El día ____ de __________________ del año ______.':'Extendido en '+r.place+', el '+certDate(r.date)+'.')+'</p><div class="cert-signatures">'+sign(r.signatory,'Pastor')+'<div class="cert-stamp">'+(validSeal(seal)?'<img src="'+esc(seal)+'" alt="Sello">':'<span class="cert-stamp-placeholder" aria-hidden="true"></span>')+'</div>'+sign(r.president,'Presidente')+'</div></div></article>'
 }
 function certificatePreview(r,seal=certSealSource(r.sealId),blank=false,background=certBackgroundSource(r)){
- if(!canRead('secretary')||!isCertKind(r.certKind))return;
+ if(!canRead('certificates')||!isCertKind(r.certKind))return;
  let current={...r,paper:certPaperKey(r.paper)},currentBackground=background;
  const markup=certificateMarkup(current,seal,blank,currentBackground);
  const styleControl=r.certKind==='membership'?'<label for="certPreviewMembership">Estilo</label><select id="certPreviewMembership">'+certMembershipOptions(current.membershipStyle)+'</select>':'';
@@ -261,6 +261,6 @@ function certificateDocx(r,logoBytes,sealBytes=null,backgroundBytes=null,blank=f
  return zip20(files)
 }
 async function certificateWord(r,sealSource=certSealSource(r.sealId),backgroundSource=certBackgroundSource(r),blank=false){
- if(!canRead('secretary')||!isCertKind(r.certKind))return;
+ if(!canRead('certificates')||!isCertKind(r.certKind))return;
  try{const [response,bgResponse]=await Promise.all([fetch(CERT_LOGO),fetch(backgroundSource)]);if(!response.ok||!bgResponse.ok)throw Error('No se pudieron obtener las imágenes del certificado.');const background=new Uint8Array(await bgResponse.arrayBuffer()),logo=new Uint8Array(await response.arrayBuffer()),src=sealSource,seal=validSeal(src)?Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0)):null;saveBlob('Bethel_'+r.certKind+'_'+(r.number||(blank?'MODELO':'BORRADOR'))+'.docx',certificateDocx(r,logo,seal,background,blank));notify('Certificado Word descargado.')}catch(e){notify(e.message||'No se pudo exportar el certificado.')}
 }
